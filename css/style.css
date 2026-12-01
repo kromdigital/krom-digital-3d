@@ -47,7 +47,7 @@ input[type=color]{width:56px;height:42px;padding:2px;border:1px solid var(--line
 input[type=checkbox]{accent-color:var(--red)}
 
 #fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#fields label:has(input[type=text]){grid-column:1/-1}
+#fields label:has(input[type=text]),#fields label:has(select){grid-column:1/-1}
 #fields label:has(input[type=color]),#fields label:has(input[type=checkbox]){flex-direction:row;align-items:center;justify-content:space-between}
 #fields:empty::after{content:"Esta escena no tiene textos.";color:var(--muted);font-size:13px}
 

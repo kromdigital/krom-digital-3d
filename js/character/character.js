@@ -61,7 +61,7 @@ KD.buildCharacter = function () {
 
   const body = {y: 0, vy: 0, pvy: 0, air: false, ground: 0};            // salto y suelo
   const sq = {p: 0, v: 0};                                              // squash (+) y stretch (−)
-  const rig = {root, head, armL, armR, tie, body, bob: 0, crouchT: 0, pop: 1};
+  const rig = {root, head, armL, armR, tie, body, bob: 0, crouchT: 0, pop: 1, base: {x: 0, y: 0, z: 0, yaw: 0, scale: 1}};   // base: dónde y cómo está colocado el personaje
 
   rig.rest = () => {                       // cada cuadro: objetivos en pose neutra
     sprung.forEach(o => { o.userData.t.x = o.userData.t.y = o.userData.t.z = 0; });
@@ -69,6 +69,18 @@ KD.buildCharacter = function () {
     rig.bob = 0; rig.crouchT = 0;
   };
   rig.to = (o, axis, target, w) => { const t = o.userData.t; t[axis] += (target - t[axis]) * w; };  // acerca el objetivo con peso w
+    rig.alcanzar = (arm, wx, wy, wz, w) => {          // lleva la mano a un punto del mundo (cinemática inversa de 2 huesos)
+    const P = rig.base, side = arm === armL ? -1 : 1, k = 1 / P.scale, c = Math.cos(P.yaw), s = Math.sin(P.yaw);
+    const dx = wx - P.x, dy = wy - (P.y + body.y), dz = wz - P.z;
+    const lx = (dx * c - dz * s) * k - side * 1.05, ly = dy * k - 2.65, lz = (dx * s + dz * c) * k;     // punto respecto al hombro
+    const L1 = 0.75, L2 = 0.92, d0 = Math.hypot(lx, ly, lz) || 1e-6, d = Math.min(d0, L1 + L2 - 0.001), f = d / d0;
+    const tx = lx * f, ty = ly * f, tz = lz * f;
+    const e = -Math.acos(Math.max(-1, Math.min(1, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2))));       // doblez del codo
+    const ay = -(L1 + L2 * Math.cos(e)), az = -L2 * Math.sin(e);                                          // brazo + antebrazo en el marco del hombro
+    const zz = Math.asin(Math.max(-1, Math.min(1, -tx / ay)));
+    let xx = Math.atan2(tz, ty) - Math.atan2(az, ay * Math.cos(zz)); xx = Math.atan2(Math.sin(xx), Math.cos(xx));
+    rig.to(arm.sh, 'x', xx, w); rig.to(arm.sh, 'z', zz, w); rig.to(arm.el, 'x', e, w);
+  };
   rig.kickY = v => { body.vy = v; body.air = true; body.ground = 0; };  // impulso de salto
   rig.crouch = a => { rig.crouchT = Math.max(rig.crouchT, a); };         // agacharse (0..0.3)
   rig.reset = () => {
@@ -115,8 +127,10 @@ KD.buildCharacter = function () {
     }
     sq.p = Math.max(-0.3, Math.min(0.4, sq.p));
     sprung.forEach(o => o.rotation.set(o.userData.p.x, o.userData.p.y, o.userData.p.z));
-    const s = rig.pop;
-    root.position.y = body.y; root.scale.set(s * (1 + sq.p * 0.5), s * (1 - sq.p), s * (1 + sq.p * 0.5));
+    const P = rig.base, s = rig.pop * P.scale;
+    root.rotation.y += P.yaw;                                                         // giro base (p. ej. sentado mirando al frente)
+    root.position.set(P.x, body.y + P.y, P.z);
+    root.scale.set(s * (1 + sq.p * 0.5), s * (1 - sq.p), s * (1 + sq.p * 0.5));
   };
   return rig;
 };

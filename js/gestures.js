@@ -65,3 +65,20 @@
     KD.props.get(r, 'telefono').g.rotation.z = Math.sin(lt * 28) * 0.05 * w;
   });
 })();
+
+  // ===== Conducción (escena "KD conduciendo") =====
+  // Manos en el volante; los brazos siguen el giro (KD.steer lo define la escena)
+    // Mano derecha en el volante (sigue el giro del aro) y mano izquierda apoyada en la puerta
+  G.conducir = (r, lt) => {
+    const s = KD.steer ? KD.steer(lt) : 0;
+    if (r.alcanzar && KD.agarre) {
+      const v = KD.agarre(lt); r.alcanzar(r.armL, v.x, v.y, v.z, 1);              // armL = brazo derecho del conductor
+      const p = KD.apoyo;     r.alcanzar(r.armR, p.x, p.y, p.z, 1);              // armR = brazo izquierdo, sobre la puerta
+    } else {                                                                        // (por si falta alguna pieza: las dos manos al frente)
+      [r.armR, r.armL].forEach(a => { r.to(a.sh, 'x', -1.1, 1); r.to(a.el, 'x', -1.0, 1); });
+    }
+    r.to(r.root, 'z', s * 0.01, 1);                                                 // casi sin inclinar el cuerpo (si no, las manos se despegan del volante)
+  };
+  // Gira la cabeza hacia un lado (mirarIzq = hacia la izquierda del conductor)
+  G.mirarIzq = (r, lt, w) => r.to(r.head, 'y', 1.15, w);
+  G.mirarDer = (r, lt, w) => r.to(r.head, 'y', -1.15, w);

@@ -32,6 +32,14 @@ function buildFields() {
     inp.oninput = () => { KD.fields.set('global', f.id, inp.value); KD.props.redraw(S.rig); };
     lab.appendChild(inp); fieldsBox.appendChild(lab);
   });
+    (S.current.selects || []).forEach(o => {      // menús desplegables de la escena (p. ej. la cámara)
+    const lab = mk('label', {textContent: o.label + ' '});
+    const sel = mk('select', {});
+    o.options.forEach(([v, n]) => sel.add(new Option(n, v)));
+    sel.value = KD.fields.get(S.sceneName, o);
+    sel.onchange = () => KD.fields.set(S.sceneName, o.id, sel.value);
+    lab.appendChild(sel); fieldsBox.appendChild(lab);
+  });
   [['accent', 'Acento'], ['text', 'Texto']].forEach(([k, nombre]) => {
     const lab = mk('label', {textContent: nombre + ' '});
     const inp = mk('input', {type: 'color', value: KD.fields.style[k]});
@@ -43,9 +51,11 @@ function buildFields() {
 // Audio: efectos al empezar cada gesto y golpe al aterrizar
 S.onCue = c => KD.audio.sfx(KD.audio.map[c.gesture]);
 S.onReset = () => { if (!S.current.hideCharacter) KD.audio.sfx('pop'); };
+S.onError = m => { console.warn(m); msg.textContent = m; };                       // avisos de la escena (p. ej. falta un gesto)
+const mostrarError = e => { console.error(e); msg.textContent = 'Error: ' + e.message; };
 S.rig.onLand = impacto => KD.audio.sfx('thump', impacto);
 
-sceneSel.onchange = () => { S.load(sceneSel.value); buildFields(); };
+sceneSel.onchange = () => { try { S.load(sceneSel.value); buildFields(); msg.textContent = ''; } catch (e) { mostrarError(e); } };
 bgSel.onchange = () => S.setBackground(bgSel.value);
 S.load(sceneSel.value); buildFields();
 $('rst').onclick = () => S.reset();
@@ -71,7 +81,12 @@ if (!marco.requestFullscreen) fsBtn.style.display = 'none';
 fsBtn.onclick = () => marco.requestFullscreen();
 marco.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); };
 
-(function loop(now) { S.update(now); requestAnimationFrame(loop); })(performance.now());
+let ultimoError = '';
+(function loop(now) {
+  try { S.update(now); }
+  catch (e) { if (e.message !== ultimoError) { ultimoError = e.message; mostrarError(e); } }   // un error ya no congela toda la página
+  requestAnimationFrame(loop);
+})(performance.now());
 
 // Grabación (video + audio)
 rec.onclick = () => {
