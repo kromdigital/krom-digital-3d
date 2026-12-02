@@ -36,17 +36,17 @@ KD.createStage = function (host) {
 
   S.load = name => {
     const sc = S.current = KD.scenes[name]; S.sceneName = name;
-    props.clear();
+    props.clear(); rig.clearExtras();
     rig.root.visible = !sc.hideCharacter;          // escena "vacía": sin personaje
     rig.head.visible = true; Object.assign(rig.base, {x: 0, y: 0, z: 0, yaw: 0, scale: 1});      // posición base del personaje
     amb.color.set(0xffffff); amb.intensity = 0.35; key.color.set(0xffffff); key.intensity = 0.9; back.intensity = 2.2; rimLight.intensity = 1.1;   // luces de siempre
     Object.assign(key.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 500}); key.shadow.camera.updateProjectionMatrix();   // sombra de siempre
-    camera.up.set(0, 1, 0); camera.fov = 38; camera.far = 60; camera.updateProjectionMatrix();
+    camera.up.set(0, 1, 0); camera.fov = 38; camera.near = 0.1; camera.far = 60; key.position.set(4, 8, 6); key.castShadow = true; camera.updateProjectionMatrix();
     S.setBackground(S.bgName);                    // el fondo elegido se conserva al cambiar de escena
     if (sc.setup) sc.setup(S);
     S.reset();
   };
-  S.refresh = () => { props.clear(); if (S.current.setup) S.current.setup(S); };   // reconstruye la escena (textos nuevos) sin reiniciar
+  S.refresh = () => { props.clear(); rig.clearExtras(); if (S.current.setup) S.current.setup(S); };   // reconstruye la escena (textos nuevos) sin reiniciar
   S.parts = id => { const f = (S.current.fields || []).find(x => x.id === id); return KD.fields.parts(S.sceneName, f); };
   S.opt = id => { const o = (S.current.selects || []).find(x => x.id === id); return o ? KD.fields.get(S.sceneName, o) : null; };   // valor de un menú de la escena
   S.on = id => { const t = (S.current.toggles || []).find(x => x.id === id); return t ? !!KD.fields.get(S.sceneName, t) : false; };   // ¿casilla marcada?

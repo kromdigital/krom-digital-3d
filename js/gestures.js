@@ -84,4 +84,20 @@
   // Gira la cabeza hacia un lado (mirarIzq = hacia la izquierda del conductor)
   G.mirarIzq = (r, lt, w) => r.to(r.head, 'y', 1.15, w);
   G.mirarDer = (r, lt, w) => r.to(r.head, 'y', -1.15, w);
+
+  // ===== Ingravidez (escena "espacio") =====
+  // El cuerpo gira lento, los brazos y la corbata flotan. KD.espacio (lo mueve la escena) suma giros extra por los propulsores.
+  G.flotar = {
+    start: r => { r.tie.userData.lim.x = [-2.5, 0.03]; r.tie.userData.lim.z = [-1.2, 1.2]; },   // sin gravedad la corbata sube
+    update: (r, lt) => {
+      const E = KD.espacio || {sx: 0, sy: 0, sz: 0};
+      r.to(r.root, 'x', 0.45 * Math.sin(lt * 0.35) + 0.2 * Math.sin(lt * 0.9) + E.sx, 1);
+      r.to(r.root, 'z', 0.35 * Math.sin(lt * 0.27 + 1) + E.sz, 1);
+      r.to(r.root, 'y', lt * 0.18 + E.sy, 1);
+      r.to(r.armR.sh, 'z', 1.0 + 0.6 * Math.sin(lt * 0.8), 1);      r.to(r.armR.sh, 'x', -0.3 + 0.5 * Math.sin(lt * 0.6 + 1), 1);  r.to(r.armR.el, 'x', -0.5 + 0.4 * Math.sin(lt * 1.1), 1);
+      r.to(r.armL.sh, 'z', -1.0 - 0.6 * Math.sin(lt * 0.7 + 2), 1); r.to(r.armL.sh, 'x', -0.3 + 0.5 * Math.sin(lt * 0.5 + 3), 1);  r.to(r.armL.el, 'x', -0.5 + 0.4 * Math.sin(lt * 0.9 + 1), 1);
+      r.to(r.head, 'x', 0.12 * Math.sin(lt * 0.5), 1); r.to(r.head, 'z', 0.1 * Math.sin(lt * 0.4 + 1), 1);
+      r.to(r.tie, 'x', -1.2 + 0.6 * Math.sin(lt * 0.9), 1); r.to(r.tie, 'z', 0.5 * Math.sin(lt * 0.7), 1);
+    }
+  };
 })();

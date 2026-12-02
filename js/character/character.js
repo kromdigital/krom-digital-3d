@@ -83,7 +83,11 @@ KD.buildCharacter = function () {
   };
   rig.kickY = v => { body.vy = v; body.air = true; body.ground = 0; };  // impulso de salto
   rig.crouch = a => { rig.crouchT = Math.max(rig.crouchT, a); };         // agacharse (0..0.3)
+  rig.extras = [];                                                      // piezas que una escena le pega al personaje (casco, mochila...)
+  rig.attach = (parent, o) => { parent.add(o); rig.extras.push(o); return o; };
+  rig.clearExtras = () => { rig.extras.forEach(o => o.parent && o.parent.remove(o)); rig.extras.length = 0; };
   rig.reset = () => {
+    tie.userData.lim = {x: [-0.9, 0.03], z: [-0.6, 0.6]};               // por si una escena (p. ej. el espacio) los amplió
     sprung.forEach(o => { AX.forEach(a => { o.userData.p[a] = 0; o.userData.v[a] = 0; }); o.rotation.set(0, 0, 0); });
     body.y = body.vy = body.pvy = 0; body.air = false; body.ground = 0; sq.p = sq.v = 0;
   };
