@@ -2,12 +2,12 @@
 KD.createStage = function (host) {
   const C = KD.config;
   const renderer = new THREE.WebGLRenderer({antialias: true});
-  renderer.setPixelRatio(1); renderer.setSize(C.W, C.H, false); renderer.shadowMap.enabled = true;
+  renderer.setPixelRatio(1); renderer.setSize(C.W, C.H, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, C.W / C.H, 0.1, 60);
   const amb = new THREE.AmbientLight(0xffffff, 0.35); scene.add(amb);
-  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 8, 6); key.castShadow = true; scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(4, 8, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; scene.add(key);
   const back = new THREE.PointLight(C.TIE, 2.2, 22); back.position.set(-4, 4, -4); scene.add(back);
   const rimLight = new THREE.PointLight(0x6f8cff, 1.1, 22); rimLight.position.set(5, 3, -3); scene.add(rimLight);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({color: 0x101016, metalness: 0.6, roughness: 0.35}));
@@ -40,7 +40,8 @@ KD.createStage = function (host) {
     rig.root.visible = !sc.hideCharacter;          // escena "vacía": sin personaje
     rig.head.visible = true; Object.assign(rig.base, {x: 0, y: 0, z: 0, yaw: 0, scale: 1});      // posición base del personaje
     amb.color.set(0xffffff); amb.intensity = 0.35; key.color.set(0xffffff); key.intensity = 0.9; back.intensity = 2.2; rimLight.intensity = 1.1;   // luces de siempre
-    camera.fov = 38; camera.far = 60; camera.updateProjectionMatrix();
+    Object.assign(key.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 500}); key.shadow.camera.updateProjectionMatrix();   // sombra de siempre
+    camera.up.set(0, 1, 0); camera.fov = 38; camera.far = 60; camera.updateProjectionMatrix();
     S.setBackground(S.bgName);                    // el fondo elegido se conserva al cambiar de escena
     if (sc.setup) sc.setup(S);
     S.reset();

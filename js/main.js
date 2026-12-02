@@ -1,14 +1,14 @@
 // Conecta el escenario con los botones, los textos editables y el audio, y graba el video.
 const S = KD.createStage(document.getElementById('stage'));
 const $ = id => document.getElementById(id);
-const sceneSel = $('sceneSel'), bgSel = $('bgSel'), gestSel = $('gestSel'), rec = $('rec'), dl = $('dl'), msg = $('msg');
+const sceneSel = $('sceneSel'), bgSel = $('bgSel'), rec = $('rec'), dl = $('dl'), msg = $('msg');
 const musicSel = $('musicSel'), fileIn = $('fileIn'), fieldsBox = $('fields');
 let grabando = false;
 
 // Menús
 Object.entries(KD.scenes).forEach(([k, v]) => sceneSel.add(new Option(v.title, k)));
 Object.entries(KD.backgrounds).forEach(([k, v]) => bgSel.add(new Option(v.title, k)));
-Object.keys(KD.gestures).forEach(k => gestSel.add(new Option(k, k)));
+
 
 // Panel de textos y colores de la escena actual
 function buildFields() {
@@ -59,7 +59,35 @@ sceneSel.onchange = () => { try { S.load(sceneSel.value); buildFields(); msg.tex
 bgSel.onchange = () => S.setBackground(bgSel.value);
 S.load(sceneSel.value); buildFields();
 $('rst').onclick = () => S.reset();
-$('gestBtn').onclick = () => S.play(gestSel.value, 2);
+// Gestos: fichas que se pueden marcar varias; "Probar" las lanza todas a la vez o una tras otra
+const elegidos = new Set(), chipsBox = $('chips'), gestBtn = $('gestBtn');
+const cuenta = () => { gestBtn.textContent = elegidos.size ? 'Probar ' + elegidos.size + (elegidos.size > 1 ? ' gestos' : ' gesto') : 'Probar gestos'; };
+Object.keys(KD.gestures).forEach(k => {
+  const b = Object.assign(document.createElement('button'), {type: 'button', className: 'chip', textContent: k.charAt(0).toUpperCase() + k.slice(1)});
+  b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => { const on = !elegidos.has(k); on ? elegidos.add(k) : elegidos.delete(k); b.setAttribute('aria-pressed', on); cuenta(); };
+  chipsBox.appendChild(b);
+});
+gestBtn.onclick = () => {
+  if (!elegidos.size) { msg.textContent = 'Marca al menos un gesto.'; return; }
+  const seq = $('seqChk').checked; msg.textContent = '';
+  [...elegidos].forEach((g, i) => setTimeout(() => S.play(g, 2), seq ? i * 2300 : 0));
+};
+$('gestClr').onclick = () => { elegidos.clear(); chipsBox.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', 'false')); cuenta(); };
+
+// Pestañas del panel (recuerda la última que usaste)
+const tabs = [...document.querySelectorAll('#tabs [role=tab]')], paginas = [...document.querySelectorAll('.pagina')], contenido = $('contenido');
+function irA(n) {
+  tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === n)); paginas.forEach(p => { p.hidden = p.dataset.pag !== n; });
+  contenido.scrollTop = 0; try { localStorage.setItem('krom3d.tab', n); } catch (e) {}
+}
+tabs.forEach(b => { b.onclick = () => irA(b.dataset.tab); });
+let ultima = 'escena'; try { ultima = localStorage.getItem('krom3d.tab') || 'escena'; } catch (e) {}
+irA(tabs.some(b => b.dataset.tab === ultima) ? ultima : 'escena');
+
+// Barrita bajo la vista (celular): cambia entre vista grande, mediana y pequeña para dejar más espacio a los controles
+const unidad = window.CSS && CSS.supports('height', '1dvh') ? 'dvh' : 'vh', ALTOS = [58, 36, 78]; let ia = 0;
+$('asa').onclick = () => { ia = (ia + 1) % ALTOS.length; document.documentElement.style.setProperty('--alto-vista', ALTOS[ia] + unidad); };
 
 // Controles de audio
 musicSel.onchange = () => {

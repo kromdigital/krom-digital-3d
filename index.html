@@ -17,12 +17,61 @@
       <button id="fsBtn" class="fs" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
     </div>
   </main>
+  <button id="asa" class="asa" type="button" aria-label="Agrandar o achicar la vista" title="Toca para cambiar el tamaño de la vista"><span></span></button>
 
   <!-- Panel de controles -->
   <aside class="panel">
     <header class="titulo"><span class="logo">KD</span><h1>Krom Digital 3D</h1></header>
 
-    <!-- Grabar: arriba en pantallas grandes, fijo abajo en celular -->
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
+      <button role="tab" data-tab="escena" aria-selected="true">🎬 Escena</button>
+      <button role="tab" data-tab="textos" aria-selected="false">✏️ Textos</button>
+      <button role="tab" data-tab="gestos" aria-selected="false">🕺 Gestos</button>
+      <button role="tab" data-tab="sonido" aria-selected="false">🔊 Sonido</button>
+    </nav>
+
+    <div class="contenido" id="contenido">
+      <section class="pagina" data-pag="escena" role="tabpanel">
+        <div class="tarjeta">
+          <label class="campo">Escena <select id="sceneSel"></select></label>
+          <label class="campo">Fondo <select id="bgSel"></select></label>
+        </div>
+      </section>
+
+      <section class="pagina" data-pag="textos" role="tabpanel" hidden>
+        <div class="tarjeta"><h2>Textos, opciones y colores</h2><div id="fields"></div></div>
+      </section>
+
+      <section class="pagina" data-pag="gestos" role="tabpanel" hidden>
+        <div class="tarjeta">
+          <h2>Elige uno o varios gestos</h2>
+          <div class="chips" id="chips"></div>
+          <label class="check"><input type="checkbox" id="seqChk"> Uno tras otro (si no, todos a la vez)</label>
+          <div class="dos">
+            <button id="gestBtn" class="btn" type="button">Probar gestos</button>
+            <button id="gestClr" class="btn sec" type="button">Limpiar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pagina" data-pag="sonido" role="tabpanel" hidden>
+        <div class="tarjeta">
+          <label class="campo">Música
+            <select id="musicSel">
+              <option value="none">Sin música</option>
+              <option value="beat">Beat generado</option>
+              <option value="file">Mi archivo…</option>
+            </select>
+          </label>
+          <input id="fileIn" type="file" accept="audio/*" style="display:none">
+          <label class="check"><input type="checkbox" id="sfxChk" checked> Efectos de sonido</label>
+          <label class="campo">Volumen <input type="range" id="volRng" min="0" max="1" step="0.05" value="0.7"></label>
+          <button id="prevBtn" class="btn sec" type="button">Probar sonido</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Grabar: siempre visible (abajo en celular, arriba en pantallas grandes) -->
     <div class="acciones">
       <div class="fila">
         <button id="rec" class="btn grande" type="button">Grabar</button>
@@ -31,44 +80,6 @@
       </div>
       <p id="msg" role="status" aria-live="polite"></p>
     </div>
-
-    <details class="sec" open>
-      <summary>Escena y fondo</summary>
-      <div class="cuerpo">
-        <label class="campo">Escena <select id="sceneSel"></select></label>
-        <label class="campo">Fondo <select id="bgSel"></select></label>
-      </div>
-    </details>
-
-    <details class="sec" open>
-      <summary>Textos y colores</summary>
-      <div class="cuerpo"><div id="fields"></div></div>
-    </details>
-
-    <details class="sec">
-      <summary>Sonido</summary>
-      <div class="cuerpo">
-        <label class="campo">Música
-          <select id="musicSel">
-            <option value="none">Sin música</option>
-            <option value="beat">Beat generado</option>
-            <option value="file">Mi archivo…</option>
-          </select>
-        </label>
-        <input id="fileIn" type="file" accept="audio/*" style="display:none">
-        <label class="check"><input type="checkbox" id="sfxChk" checked> Efectos de sonido</label>
-        <label class="campo">Volumen <input type="range" id="volRng" min="0" max="1" step="0.05" value="0.7"></label>
-        <button id="prevBtn" class="btn sec" type="button">Probar sonido</button>
-      </div>
-    </details>
-
-    <details class="sec">
-      <summary>Gestos</summary>
-      <div class="cuerpo">
-        <label class="campo">Gesto <select id="gestSel"></select></label>
-        <button id="gestBtn" class="btn sec" type="button">Probar gesto</button>
-      </div>
-    </details>
   </aside>
 </div>
 

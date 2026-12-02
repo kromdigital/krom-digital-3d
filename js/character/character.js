@@ -69,7 +69,7 @@ KD.buildCharacter = function () {
     rig.bob = 0; rig.crouchT = 0;
   };
   rig.to = (o, axis, target, w) => { const t = o.userData.t; t[axis] += (target - t[axis]) * w; };  // acerca el objetivo con peso w
-    rig.alcanzar = (arm, wx, wy, wz, w) => {          // lleva la mano a un punto del mundo (cinemática inversa de 2 huesos)
+  rig.alcanzar = (arm, wx, wy, wz, w) => {          // lleva la mano a un punto del mundo (cinemática inversa de 2 huesos)
     const P = rig.base, side = arm === armL ? -1 : 1, k = 1 / P.scale, c = Math.cos(P.yaw), s = Math.sin(P.yaw);
     const dx = wx - P.x, dy = wy - (P.y + body.y), dz = wz - P.z;
     const lx = (dx * c - dz * s) * k - side * 1.05, ly = dy * k - 2.65, lz = (dx * s + dz * c) * k;     // punto respecto al hombro
