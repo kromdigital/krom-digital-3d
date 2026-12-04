@@ -10,10 +10,13 @@
 //    pórtico de carretera, balizas parpadeantes, skyline lejano, cielo, luna con halo y un avión.
 //  · Auto: carrocería redondeada, arcos de rueda, rines con frenos, faros con haz de luz real, escapes, tráfico con autos, taxi, camión y autobús.
 //  · 20 cámaras, con cortes automáticos.
+//  · La ciudad se conserva delante Y detrás del auto (ATRAS), con horizonte también atrás, para que las cámaras que miran hacia atrás no vean el fondo cortado.
+//  · Copiloto opcional (casilla "Copiloto"): personaje estilo Mii sentado a la derecha, con expresiones y guion propio (js/character/copiloto.js).
 (function () {
   const ROJO = KD.config.TIE, ROJO_S = '#d6202f';
   const VEL = 60;                      // unidades por segundo que pasa la ciudad (≈ 110 km/h)
   const L = 40, N = 12;                // largo de cada tramo de ciudad y cantidad de tramos (480 unidades en total)
+  const ATRAS = 240;                   // unidades de ciudad que se conservan DETRÁS del auto (el resto va delante). Las cámaras que miran hacia atrás la ven; lo lejano lo tapa la neblina (220)
   const CAMINO = 15, ACERA = 4.5;      // medio ancho de la calle y ancho de la acera
   const steer = t => Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9) * 0.1;   // giro del volante (se repite igual en cada grabación)
   KD.steer = steer;                    // los gestos lo usan para mover los brazos
@@ -493,6 +496,7 @@
     rasante:     (t, c) => { c.fov = 62; c.position.set(Math.sin(t * 0.5) * 2.5, 0.45, -7 + Math.sin(t * 0.4)); c.up.set(0.12, 1, 0); c.lookAt(0, 1.4, 0); },       // a ras del suelo, inclinada
     helicoptero: (t, c) => { const a = t * 0.5; c.fov = 48; c.position.set(Math.sin(a) * 15, 7 + 6 * Math.sin(t * 0.4) + 4, Math.cos(a) * 15 - 2); c.lookAt(0, 1.5, -2); },
     grua:        (t, c) => { const u = 0.5 + 0.5 * Math.sin(t * 0.5 - 1.57); c.fov = 46; c.position.set(Math.sin(t * 0.3) * 3, 1.4 + u * 8, 9.5 + u * 2); c.lookAt(0, 2 - u, -1); },
+    copiloto:    (t, c) => { c.fov = 42; c.position.set(5.2 - Math.sin(t * 0.6) * 0.6, 3.6, -5.8 + Math.sin(t * 0.5) * 0.8); c.lookAt(0.9, 3.0, -0.2); },     // 3/4 al copiloto (espejo de 'conductor')
     pasajero:    (t, c) => { c.fov = 38; c.position.set(1.15 + Math.sin(t * 0.7) * 0.06, 3.15, -1.1); c.lookAt(-0.9, 2.95, 0); },
     hombro:      (t, c) => { c.fov = 64; c.position.set(0.2, 3.7, 1.0); c.lookAt(-0.9 + steer(t) * 1.2, 2.2, -5); },
     ojoDePez:    (t, c) => { c.fov = 102; c.position.set(1.7 + Math.sin(t) * 0.1, 0.8, -5.0); c.lookAt(-0.4, 1.5, -0.5); }
@@ -502,9 +506,14 @@
   const AUTO = [[0, 'persecucion'], [2.5, 'heroe'], [4.7, 'hombro'], [6.6, 'primera'], [8.2, 'tablero'], [9.4, 'pasajero'], [11, 'rasante'], [12.6, 'escape'],
                 [13.8, 'rueda'], [15.2, 'lateral'], [17, 'helicoptero'], [19.5, 'cenital'], [20.8, 'grua'], [23, 'persecucion']];
   const OPCIONES = [['auto', 'Automática (cortes)'], ['persecucion', 'Persecución'], ['primera', 'Primera persona'], ['hombro', 'Sobre el hombro'], ['conductor', 'Al conductor (3/4)'],
-                    ['pasajero', 'Desde el copiloto'], ['frontal', 'De frente al conductor'], ['heroe', 'Héroe (3/4 frontal bajo)'], ['rasante', 'Rasante (a ras del piso)'], ['ojoDePez', 'Ojo de pez'],
+                    ['pasajero', 'Desde el copiloto'], ['copiloto', 'Al copiloto (3/4)'], ['frontal', 'De frente al conductor'], ['heroe', 'Héroe (3/4 frontal bajo)'], ['rasante', 'Rasante (a ras del piso)'], ['ojoDePez', 'Ojo de pez'],
                     ['lateral', 'Lateral izquierda'], ['lateralDer', 'Lateral derecha'], ['dron', 'Dron'], ['helicoptero', 'Helicóptero (espiral)'], ['cenital', 'Cenital (desde arriba)'],
                     ['grua', 'Grúa (sube desde atrás)'], ['tablero', 'Tablero (detalle)'], ['trasera', 'Trasera y placa'], ['escape', 'Escapes'], ['capo', 'Cofre (bajo)'], ['rueda', 'Rueda'], ['orbita', 'Órbita']];
+
+  // Qué expresión pone el copiloto y cuándo (segundos de la escena). Krom lo mira entre 9.5 y 11 (gesto mirarDer).
+  // Expresiones: neutro, burlon, hablar, molesto, sorpresa, feliz
+  const GUION_COP = [{at: 1.5, expr: 'hablar', dur: 2.5}, {at: 4.5, expr: 'burlon', dur: 2.0}, {at: 8.8, expr: 'hablar', dur: 2.4}, {at: 11.4, expr: 'burlon', dur: 2.2}, {at: 13.8, expr: 'feliz', dur: 1.1},
+                     {at: 15.0, expr: 'sorpresa', dur: 1.2}, {at: 16.5, expr: 'hablar', dur: 2.5}, {at: 19.5, expr: 'molesto', dur: 2.5}, {at: 22.2, expr: 'hablar', dur: 1.6}];
 
   let mundo, tramos, trafico, rayas, deport, ultimoTablero, ultT, asfalto, acera, chispas, rocio, lluvia, avion, estVuelo, wet, hAnt, luzFreno;
 
@@ -518,7 +527,7 @@
     pop: false,
     sway: 0.2,                         // el conductor casi no se balancea (así las manos no se despegan del volante ni de la puerta)
     fields: CAMPOS,
-    toggles: [{id: 'lluvia', label: 'Lluvia', value: false}, {id: 'faros', label: 'Faros encendidos', value: true}],
+    toggles: [{id: 'lluvia', label: 'Lluvia', value: false}, {id: 'faros', label: 'Faros encendidos', value: true}, {id: 'copiloto', label: 'Copiloto', value: false}],
     selects: [{id: 'camara', label: 'Cámara', value: 'auto', options: OPCIONES}],
     timeline: [
       {at: 0.01, gesture: 'conducir', dur: 24},
@@ -547,22 +556,27 @@
         f.addColorStop(0, 'rgba(255,120,90,0)'); f.addColorStop(1, 'rgba(255,130,90,0.55)'); g.fillStyle = f; g.fillRect(0, 0, 4, 128); return tx(c); }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}), 0, 55, -348);
       put(mundo, new THREE.PlaneGeometry(1000, 125), new THREE.MeshBasicMaterial({map: una('sky2', () => texSkyline(31, true)), transparent: true, fog: false}), 0, 60, -335);
       put(mundo, new THREE.PlaneGeometry(800, 100), new THREE.MeshBasicMaterial({map: una('sky1', () => texSkyline(17, false)), transparent: true, fog: false}), 0, 46, -300);
+      // lo mismo detrás del auto (giradas hacia él), para las cámaras que miran hacia atrás: antes solo había ciudad lejana hacia adelante
+      const detras = (geo, mat, y, z) => { const m = put(mundo, geo, mat, 0, y, z); m.rotation.y = Math.PI; return m; };
+      detras(new THREE.PlaneGeometry(1100, 130), new THREE.MeshBasicMaterial({map: una('glowH'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}), 55, 348);
+      detras(new THREE.PlaneGeometry(1000, 125), new THREE.MeshBasicMaterial({map: una('sky2'), transparent: true, fog: false}), 60, 335);
+      detras(new THREE.PlaneGeometry(800, 100), new THREE.MeshBasicMaterial({map: una('sky1'), transparent: true, fog: false}), 46, 300);
       put(mundo, new THREE.CircleGeometry(12, 48), new THREE.MeshBasicMaterial({color: 0xdfe8ff, fog: false}), 30, 95, -330);
       const lh = new THREE.Sprite(new THREE.SpriteMaterial({map: texBrillo(), color: 0x9db4ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); lh.scale.set(90, 90, 1); lh.position.set(30, 95, -331); mundo.add(lh);
-      const pos = []; for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, r = 300 + rnd() * 40; pos.push(Math.cos(a) * r, 60 + rnd() * 160, -Math.abs(Math.sin(a)) * r - 40); }
+      const pos = []; for (let i = 0; i < 420; i++) { const a = rnd() * 6.283, r = 300 + rnd() * 40; pos.push(Math.cos(a) * r, 60 + rnd() * 160, Math.sin(a) * r - 40); }   // estrellas en todo el cielo (antes solo delante)
       const geoE = new THREE.BufferGeometry(); geoE.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       mundo.add(new THREE.Points(geoE, new THREE.PointsMaterial({color: 0xffffff, size: 1.6, fog: false})));
       avion = new THREE.Sprite(new THREE.SpriteMaterial({map: texBrillo(), color: 0xff4a4a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); avion.scale.set(6, 6, 1); mundo.add(avion);
 
       // piso: terreno, calle con asfalto que se desplaza (mojado si llueve) y aceras con baldosas
-      asfalto = una('asfalto', texAsfalto).clone(); asfalto.needsUpdate = true; asfalto.repeat.set(4, 56);
-      acera = una('acera', texAcera).clone(); acera.needsUpdate = true; acera.repeat.set(3, 373);
-      put(mundo, B(300, 0.2, 640), mat(0x0b0d12, 0.1, 0.9), 0, -0.2, -190);
-      put(mundo, B(CAMINO * 2, 0.2, 560), mat(0x14161c, 0.5, 0.4), 0, -0.1, -190);
-      const ruta = put(mundo, new THREE.PlaneGeometry(CAMINO * 2, 560), new THREE.MeshStandardMaterial({map: asfalto, color: wet ? 0x8a93a8 : 0xb8bcc8, metalness: wet ? 0.85 : 0.35, roughness: wet ? 0.16 : 0.5}), 0, 0.005, -190);
+      asfalto = una('asfalto', texAsfalto).clone(); asfalto.needsUpdate = true; asfalto.repeat.set(4, 74);
+      acera = una('acera', texAcera).clone(); acera.needsUpdate = true; acera.repeat.set(3, 493);
+      put(mundo, B(300, 0.2, 740), mat(0x0b0d12, 0.1, 0.9), 0, -0.2, -110);
+      put(mundo, B(CAMINO * 2, 0.2, 740), mat(0x14161c, 0.5, 0.4), 0, -0.1, -110);
+      const ruta = put(mundo, new THREE.PlaneGeometry(CAMINO * 2, 740), new THREE.MeshStandardMaterial({map: asfalto, color: wet ? 0x8a93a8 : 0xb8bcc8, metalness: wet ? 0.85 : 0.35, roughness: wet ? 0.16 : 0.5}), 0, 0.005, -110);
       ruta.rotation.x = -Math.PI / 2; ruta.receiveShadow = true;
-      [-1, 1].forEach(s => { put(mundo, B(ACERA, 0.3, 560), new THREE.MeshStandardMaterial({map: acera, roughness: 0.8, metalness: 0.1}), s * (CAMINO + ACERA / 2), 0.05, -190);
-                             put(mundo, B(0.25, 0.02, 560), glow(0xf2f2f2), s * (CAMINO - 0.6), 0.02, -190); });
+      [-1, 1].forEach(s => { put(mundo, B(ACERA, 0.3, 740), new THREE.MeshStandardMaterial({map: acera, roughness: 0.8, metalness: 0.1}), s * (CAMINO + ACERA / 2), 0.05, -110);
+                             put(mundo, B(0.25, 0.02, 740), glow(0xf2f2f2), s * (CAMINO - 0.6), 0.02, -110); });
       // tramos de ciudad
       const texs = {edif: [[1, 0], [2, 0], [3, 1], [4, 2], [5, 0]].map(([sd, es], i) => una('ed' + i, () => texEdificio(sd, es))),
                     tiendas: [una('ti0', () => texTiendas(3)), una('ti1', () => texTiendas(8)), una('ti2', () => texTiendas(21))], valla: una('valla', texValla), cartel: una('cartel', texCartel)};
@@ -572,11 +586,17 @@
                  [6, 1, 40, -150, 'sedan', 0xf2f2f2], [6, 1, 40, -330, 'sedan', 0x7a5cff], [12, 1, 45, -60, 'sedan', 0x2ecc71], [12, 1, 45, -250, 'bus', 0xd6202f]]
         .map(([x, dir, v, z0, tipo, color]) => { const m = otroAuto(tipo, color, dir); m.position.x = x; mundo.add(m); return {m, u0: z0 + 460, rel: dir < 0 ? VEL - v : VEL + v}; });
       // líneas de velocidad
-      rayas = []; for (let i = 0; i < 30; i++) { const m = put(mundo, B(0.04, 0.04, 6), glow(0xcfe3ff, 0.45), (rnd() - 0.5) * 28, 0.5 + rnd() * 9, 0); rayas.push({m, u0: rnd() * 200}); }
+      rayas = []; for (let i = 0; i < 42; i++) { const m = put(mundo, B(0.04, 0.04, 6), glow(0xcfe3ff, 0.45), (rnd() - 0.5) * 28, 0.5 + rnd() * 9, 0); rayas.push({m, u0: rnd() * 280}); }
 
       // el deportivo (no se mueve con el mundo)
       deport = deportivo(String(KD.fields.get(S.sceneName, CAMPOS[0])).toUpperCase()); S.props.add(deport.g);
       deport.g.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.material.transparent) o.castShadow = true; });
+      // copiloto opcional: va dentro del auto (deport.g), así sube, baja y se ladea con la suspensión
+      S.cop = null;
+      if (S.on('copiloto')) {
+        if (KD.buildCopiloto) { S.cop = KD.buildCopiloto(); S.cop.setGuion(GUION_COP, 0); deport.g.add(S.cop.root); }
+        else if (S.onError) S.onError('Falta js/character/copiloto.js (y su <script> en index.html)');
+      }
       // luces del auto: faros con haz real, luz roja de abajo y luz de freno
       if (faros) [-1, 1].forEach(s => {
         const sp = new THREE.SpotLight(0xfff2d0, 1.7, 80, 0.45, 0.6, 1); sp.position.set(s * 1.2, 1.5, -4.3); sp.target.position.set(s * 0.8, 0, -35); deport.g.add(sp, sp.target);
@@ -599,9 +619,9 @@
       const dt = clamp(t - ultT, 1 / 240, 1 / 20), t0 = ultT; ultT = t;
 
       // ===== ciudad que se mueve =====
-      tramos.forEach((g, k) => { g.position.z = -((N - 1) * L) + ((k * L + dist) % (N * L)); });
-      trafico.forEach((a, i) => { a.m.position.z = ((a.u0 + a.rel * t) % 520) - 460; a.m.position.y = Math.sin(t * 8 + i * 1.7) * 0.012; });
-      rayas.forEach(r => { r.m.position.z = -160 + ((r.u0 + dist * 1.4) % 200); });
+      tramos.forEach((g, k) => { g.position.z = ((((k * L + dist - (N - 1) * L + ATRAS) % (N * L)) + N * L) % (N * L)) - ATRAS; });   // el anillo de tramos va de -240 a +240: hay ciudad delante y detrás
+      trafico.forEach((a, i) => { a.m.position.z = ((a.u0 + a.rel * t) % 700) - 460; a.m.position.y = Math.sin(t * 8 + i * 1.7) * 0.012; });
+      rayas.forEach(r => { r.m.position.z = -160 + ((r.u0 + dist * 1.4) % 280); });
       asfalto.offset.y = dist / 10; acera.offset.y = dist / 1.5;                  // el asfalto y las baldosas corren bajo las ruedas
       mundo.rotation.y = st * 0.03;                                               // la calle gira un poco con el volante
       baliza.color.setHex(Math.sin(t * 5) > 0.2 ? 0xff2a3a : 0x2a0a0e); balizaDim(Math.sin(t * 5) > 0.2 ? 0.9 : 0.05);
@@ -625,6 +645,7 @@
       const vib = Math.sin(t * 37) * 0.004 + Math.sin(t * 53) * 0.002;                // vibración del motor
       deport.g.position.y = chas.y + vib; deport.g.rotation.x = chas.p; deport.g.rotation.z = chas.r;
       S.rig.base.y = 0.15 + chas.y + vib - 0.9 * chas.r;                               // el conductor sube y baja con el asiento
+      if (S.cop) S.cop.update(t, {steer: st});                                         // el copiloto cabecea con baches y curvas
 
       // ===== ruedas: giran, giran con el volante y suben/bajan con la suspensión =====
       const spin = -dist / 0.7;
@@ -660,10 +681,10 @@
 
     camera(t, cam, S) {
       const sel = S.opt('camara') || 'auto';
-      let nombre = sel;
-      if (sel === 'auto') AUTO.forEach(([desde, toma]) => { if (t >= desde) nombre = toma; });
+      let nombre = sel === 'auto' ? AUTO[0][1] : sel;                    // (t puede salir un instante negativo justo al pulsar Reiniciar: parte de la primera toma)
+      if (sel === 'auto') { AUTO.forEach(([desde, toma]) => { if (t >= desde) nombre = toma; }); if (S.cop && nombre === 'pasajero') nombre = 'copiloto'; }   // con copiloto, ese corte lo muestra a él
       cam.up.set(0, 1, 0);
-      TOMAS[nombre](t, cam);
+      (TOMAS[nombre] || TOMAS.persecucion)(t, cam);                      // si el menú guardó una toma que ya no existe, usa la de persecución
       S.rig.head.visible = nombre !== 'primera';                        // en primera persona no se ve la cabeza por dentro
       if (INTERIOR.has(nombre)) { cam.position.y += chas.y; cam.position.x += Math.sin(t * 31) * 0.004; cam.rotateZ(-chas.r * 1.6); }   // dentro del auto: la cámara sufre baches y curvas
       cam.fov += Math.max(0, chas.ax) * 0.3;                            // golpe de FOV al acelerar
