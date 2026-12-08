@@ -7,6 +7,9 @@
 //    estrellas que titilan y una estación espacial que pasa flotando. El Sol entra por la ventana y proyecta los parantes en el piso.
 //  · Gravedad cero (casilla): KD flota con el gesto "flotar" y por la cabina vuelan objetos que rebotan en las paredes.
 //  · Alerta roja (casilla): luces giratorias, pantallas en rojo y pitidos.
+//  · Detalles: tuberías y cables, ojos de buey, taquillas, cocina con cafetera, barandas, lámparas, ventiladores que giran, consola de interruptores en el techo,
+//    escotillas y flechas en el piso, letreros (con el nombre de la nave editable), segundo holograma (la Tierra), retícula holográfica en el vidrio y polvo en el aire.
+//    Afuera: el casco de la nave con alas solares, antena y parabólica, luna, planeta con anillos y cometas.
 //  · 10 cámaras, con cortes automáticos.
 (function () {
   const ROJO = KD.config.TIE, TAU = Math.PI * 2;
@@ -111,6 +114,61 @@
     return tx(c);
   });
 
+  // ---------- Más texturas: luna, planeta con anillos, cometa, ojos de buey, peligro, taquillas, flechas, cubierta del casco ----------
+  const texLuna = () => una('luna', () => { const c = cv(256, 128), g = c.getContext('2d'), r = semillado(5); g.fillStyle = '#8c8c92'; g.fillRect(0, 0, 256, 128);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,40,46' : '200,200,206'},${0.04 + r() * 0.07})`; g.beginPath(); g.arc(r() * 256, r() * 128, 1 + r() * 7, 0, TAU); g.fill(); }
+    for (let i = 0; i < 45; i++) { const x = r() * 256, y = r() * 128, rd = 2 + r() * 9; g.strokeStyle = 'rgba(30,30,36,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, rd, 0, TAU); g.stroke(); g.fillStyle = 'rgba(40,40,46,0.22)'; g.beginPath(); g.arc(x + 1, y + 1, rd * 0.9, 0, TAU); g.fill(); }
+    return tx(c); });
+  const texGigante = () => una('gigante', () => { const c = cv(256, 128), g = c.getContext('2d'), r = semillado(11), cols = ['#c98f5b', '#e0b88a', '#a8683f', '#d9a46d', '#f0d2a8', '#b27a4c'];
+    for (let y = 0; y < 128; y++) { g.fillStyle = cols[(Math.floor(y / 128 * 18) * 7 + Math.floor(r() * 2)) % cols.length]; g.fillRect(0, y, 256, 1); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.03 + r() * 0.05})`; g.fillRect(r() * 256, r() * 128, 30 + r() * 80, 1 + r() * 3); }
+    return tx(c); });
+  const texAnillo = () => una('anillo', () => { const c = cv(256, 256), g = c.getContext('2d'), r = semillado(13);
+    for (let rr = 78; rr < 128; rr++) { const a = 0.15 + 0.5 * Math.abs(Math.sin(rr * 0.9)) * (0.4 + 0.6 * r()); g.strokeStyle = `rgba(${200 + Math.floor(r() * 40)},${170 + Math.floor(r() * 40)},${130 + Math.floor(r() * 30)},${a})`; g.lineWidth = 1.2; g.beginPath(); g.arc(128, 128, rr, 0, TAU); g.stroke(); }
+    return tx(c); });
+  const texCometa = () => una('cometa', () => { const c = cv(256, 16), g = c.getContext('2d'), f = g.createLinearGradient(0, 0, 256, 0);
+    f.addColorStop(0, 'rgba(120,180,255,0)'); f.addColorStop(0.85, 'rgba(200,230,255,0.7)'); f.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = f; g.beginPath(); g.moveTo(0, 8); g.lineTo(256, 2); g.lineTo(256, 14); g.closePath(); g.fill(); return tx(c); });
+  const texOjoBuey = () => una('ojo', () => { const c = cv(256, 256), g = c.getContext('2d'), r = semillado(17); g.fillStyle = '#01030c'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { const b = r(); g.fillStyle = `rgba(255,255,${200 + Math.floor(r() * 55)},${0.3 + 0.7 * b})`; g.fillRect(r() * 256, r() * 256, 1 + b * 1.6, 1 + b * 1.6); }
+    const f = g.createRadialGradient(60, 330, 80, 60, 330, 190); f.addColorStop(0, '#1f5fb0'); f.addColorStop(0.85, '#2a7fd0'); f.addColorStop(1, 'rgba(120,190,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 256, 256);   // borde de la Tierra abajo a la izquierda
+    return tx(c); });
+  const texPeligro = () => una('peligro', () => { const c = cv(128, 32), g = c.getContext('2d'); g.fillStyle = '#e8c21a'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#111';
+    for (let x = -32; x < 160; x += 32) { g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 16, 32); g.lineTo(x + 48, 0); g.lineTo(x + 32, 0); g.closePath(); g.fill(); } return tx(c); });
+  const texTaquilla = n => una('taq' + n, () => { const c = cv(128, 256), g = c.getContext('2d'), f = g.createLinearGradient(0, 0, 128, 0); f.addColorStop(0, '#222733'); f.addColorStop(1, '#1a1e28'); g.fillStyle = f; g.fillRect(0, 0, 128, 256);
+    g.strokeStyle = '#0d0f14'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 250); g.fillStyle = '#0d0f14'; for (let k = 0; k < 6; k++) g.fillRect(24, 24 + k * 9, 80, 4);
+    g.fillStyle = '#d6202f'; g.fillRect(24, 100, 80, 34); g.fillStyle = '#fff'; g.font = '900 24px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KD-' + String(n).padStart(2, '0'), 64, 118);
+    g.fillStyle = '#7ee08f'; g.beginPath(); g.arc(104, 224, 6, 0, TAU); g.fill(); return tx(c); });
+  const texFlechas = () => una('flechas', () => { const c = cv(128, 256), g = c.getContext('2d'); g.fillStyle = 'rgba(214,32,47,0.9)';          // flechas que apuntan hacia abajo del lienzo (= hacia la escotilla en el piso)
+    for (let i = 0; i < 3; i++) { const y = 60 + i * 70; g.beginPath(); g.moveTo(64, y + 28); g.lineTo(118, y - 14); g.lineTo(94, y - 18); g.lineTo(64, y + 6); g.lineTo(34, y - 18); g.lineTo(10, y - 14); g.closePath(); g.fill(); } return tx(c); });
+  const texCubierta = () => una('cubierta', () => { const c = cv(512, 1024), g = c.getContext('2d'), f = g.createLinearGradient(0, 0, 0, 1024); f.addColorStop(0, '#6f7581'); f.addColorStop(1, '#9aa0ac'); g.fillStyle = f; g.fillRect(0, 0, 512, 1024);
+    g.strokeStyle = 'rgba(20,22,30,0.7)'; g.lineWidth = 3; for (let y = 0; y <= 1024; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); } for (let x = 0; x <= 512; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1024); g.stroke(); }
+    g.fillStyle = 'rgba(214,32,47,0.95)'; g.fillRect(232, 0, 48, 1024); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(222, 0, 6, 1024); g.fillRect(284, 0, 6, 1024);
+    g.fillStyle = 'rgba(30,32,40,0.9)'; for (let i = 0; i < 6; i++) { g.fillRect(60, 80 + i * 150, 90, 10); g.fillRect(360, 80 + i * 150, 90, 10); } return tx(c); });
+
+  function decal(texto, w, h, fondo = '#12151c', color = '#fff', borde = '#d6202f') {     // placa rotulada (letrero) de w × h unidades
+    const W = 512, H = Math.max(32, Math.round(512 * h / w)), c = cv(W, H), g = c.getContext('2d'), lw = Math.max(4, H * 0.05);
+    g.fillStyle = fondo; g.fillRect(0, 0, W, H); g.strokeStyle = borde; g.lineWidth = lw; g.strokeRect(lw / 2, lw / 2, W - lw, H - lw);
+    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = Math.floor(H * 0.5); g.font = `800 ${px}px Arial, sans-serif`; const mw = g.measureText(texto).width;
+    if (mw > W * 0.88) { px = Math.floor(px * W * 0.88 / mw); g.font = `800 ${px}px Arial, sans-serif`; } g.fillText(texto, W / 2, H / 2 + 2);
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map: tx(c)}));
+  }
+  function hudVentana() {              // retícula holográfica sobre el vidrio: cinta de rumbo arriba y escalas de velocidad y altitud a los lados (no tapa el centro)
+    const W = 1024, H = 450, c = cv(W, H), g = c.getContext('2d'), tex = tx(c);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(15, 6.6), new THREE.MeshBasicMaterial({map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8}));
+    let key = null;
+    return {mesh, tick(t, al) {
+      const k = Math.floor(t * 8) + (al ? 1e5 : 0); if (k === key) return; key = k; g.clearRect(0, 0, W, H); const col = al ? '255,90,100' : '90,230,255';
+      g.strokeStyle = `rgba(${col},0.7)`; g.fillStyle = `rgba(${col},0.85)`; g.lineWidth = 2; g.font = '600 16px Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+      const rumbo = (t * 3) % 360;
+      for (let i = -8; i <= 8; i++) { const v = Math.round(rumbo / 5) * 5 + i * 5, x = W / 2 + (v - rumbo) * 9, alto = v % 15 === 0 ? 16 : 8; g.beginPath(); g.moveTo(x, 36); g.lineTo(x, 36 + alto); g.stroke(); if (v % 15 === 0) g.fillText(String(((v % 360) + 360) % 360).padStart(3, '0'), x, 70); }
+      g.beginPath(); g.moveTo(W / 2 - 8, 26); g.lineTo(W / 2 + 8, 26); g.lineTo(W / 2, 36); g.closePath(); g.fill();
+      [[90, 'VEL'], [W - 90, 'ALT']].forEach(([x, nombre], q) => { const val = q ? 408 + Math.sin(t * 0.3) * 2 : 27600 + t * 3, dx = q ? -1 : 1; g.textAlign = q ? 'left' : 'right';
+        for (let i = -6; i <= 6; i++) { const y = H / 2 + i * 26, w = i % 2 ? 14 : 24; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * w, y); g.stroke(); }
+        g.font = '600 16px Arial, sans-serif'; g.fillText(nombre, x + dx * 40, H / 2 - 90); g.font = '700 22px Arial, sans-serif'; g.fillText(q ? val.toFixed(1) + ' km' : Math.round(val) + ' km/h', x + dx * 40, H / 2); });
+      g.beginPath(); g.moveTo(W / 2 - 70, H - 60); g.lineTo(W / 2 - 22, H - 60); g.moveTo(W / 2 + 22, H - 60); g.lineTo(W / 2 + 70, H - 60); g.stroke(); g.beginPath(); g.arc(W / 2, H - 60, 6, 0, TAU); g.stroke();
+      tex.needsUpdate = true; }};
+  }
+
   // ---------- Pantallas animadas (se dibujan en un canvas unas 12 veces por segundo) ----------
   const TXT = () => { try { return {t: String(KD.fields.get('global', KD.props.fields[0])), s: String(KD.fields.get('global', KD.props.fields[1]))}; } catch (e) { return {t: 'KROM DIGITAL', s: 'Marketing que se nota'}; } };
   const CIAN = '70,220,255', BLIPS = [[0.6, 0.55], [1.9, 0.78], [2.8, 0.35], [3.7, 0.66], [4.6, 0.85], [5.4, 0.45], [0.2, 0.9]];
@@ -152,14 +210,34 @@
       const sy = cy - R + ((t * 40) % (R * 2)); g.fillStyle = `rgba(${col},0.35)`; g.fillRect(cx - R, sy, R * 2, 4);
       g.fillStyle = `rgba(${col},0.95)`; g.font = '700 20px Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('ÓRBITA BAJA', 14, 10); g.fillText(al ? 'ALTITUD CRÍTICA' : 'ALT. 408 km', 14, H - 30);
     },
+    botonera(g, W, H, t, al) {             // filas de botones que parpadean
+      g.fillStyle = '#10131a'; g.fillRect(0, 0, W, H); const r = semillado(23), cols = ['#2ee6a6', '#4aa8ff', '#ffd36b', '#ff3a46', '#ffffff'], filas = 2, n = Math.max(6, Math.floor(W / 34)), h0 = H / filas, bw = (W - 20) / n - 6;
+      for (let j = 0; j < filas; j++) for (let i = 0; i < n; i++) { const x = 10 + i * (W - 20) / n, y = j * h0 + h0 * 0.5, on = Math.sin(t * (0.7 + r() * 1.6) + r() * 6) > (al ? -0.2 : 0.1), c = al && r() < 0.5 ? '#ff3a46' : cols[Math.floor(r() * cols.length)];
+        g.fillStyle = on ? c : '#232834'; rr(g, x, y - h0 * 0.22, bw, h0 * 0.44, Math.min(4, bw / 3)); g.fill(); }
+    },
+    interruptores(g, W, H, t, al) {        // consola del techo: filas de interruptores con luz
+      g.fillStyle = '#0d1016'; g.fillRect(0, 0, W, H); const r = semillado(31), cols = ['#2ee6a6', '#ffd36b', '#ff3a46', '#4aa8ff'], n = 14, f = 3, sh = H * 0.2;
+      for (let j = 0; j < f; j++) for (let i = 0; i < n; i++) { const x = 18 + i * (W - 36) / (n - 1), y = H * (0.2 + j * 0.3), up = r() > 0.5, on = Math.sin(t * (1 + r() * 2) + i + j) > (al ? -0.5 : 0.2);
+        g.fillStyle = '#1f2430'; rr(g, x - 9, y - sh * 0.45, 18, sh, 5); g.fill(); g.fillStyle = '#c9ced8'; rr(g, x - 6, up ? y - sh * 0.42 : y, 12, sh * 0.4, 4); g.fill();
+        g.fillStyle = on ? (al ? '#ff3a46' : cols[(i + j) % 4]) : '#2a2f3a'; g.beginPath(); g.arc(x, y - sh * 0.62, 4, 0, TAU); g.fill(); }
+    },
+    mapa(g, W, H, t, al) {                 // trayectoria orbital con cuadrícula y un punto que avanza
+      g.fillStyle = al ? '#1c0509' : '#04101c'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(70,220,255,0.18)'; g.lineWidth = 1;
+      for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      const cx = W / 2, cy = H / 2, rx = W * 0.38, ry = H * 0.3, rot = -0.3, a = t * 0.6;
+      g.strokeStyle = al ? '#ff5a64' : '#4aa8ff'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, rx, ry, rot, 0, TAU); g.stroke();
+      g.fillStyle = '#2a7fd0'; g.beginPath(); g.arc(cx, cy, H * 0.12, 0, TAU); g.fill();
+      g.fillStyle = '#d6202f'; g.beginPath(); g.arc(cx + rx * Math.cos(a) * Math.cos(rot) - ry * Math.sin(a) * Math.sin(rot), cy + rx * Math.cos(a) * Math.sin(rot) + ry * Math.sin(a) * Math.cos(rot), 7, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(70,220,255,0.9)'; g.font = '700 20px Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('TRAYECTORIA', 12, 10);
+    },
     alerta(g, W, H, t) {
       const on = Math.floor(t * 3) % 2 === 0; g.fillStyle = on ? '#8a0f1b' : '#3a0509'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.floor(H * 0.3)}px Arial, sans-serif`; g.fillText('ALERTA', W / 2, H * 0.4);
       g.font = `700 ${Math.floor(H * 0.12)}px Arial, sans-serif`; g.fillText('REVISAR SISTEMAS', W / 2, H * 0.72);
     }
   };
-  function pantalla(tipo, w, h, alt) {                                     // alt = true: en alerta roja esta pantalla muestra el cartel "ALERTA"
-    const W = 512, H = Math.round(512 * h / w), c = cv(W, H), g = c.getContext('2d'), tex = tx(c);
+  function pantalla(tipo, w, h, alt, res = 512) {                          // alt = true: en alerta roja esta pantalla muestra el cartel "ALERTA" · res = ancho del lienzo en píxeles
+    const W = res, H = Math.max(16, Math.round(res * h / w)), c = cv(W, H), g = c.getContext('2d'), tex = tx(c);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map: tex}));
     let key = null;
     return {mesh, tick(t, alerta) { const k = Math.floor(t * 12) + (alerta ? 1e5 : 0); if (k === key) return; key = k; DIBUJO[alerta && alt ? 'alerta' : tipo](g, W, H, t, alerta); tex.needsUpdate = true; }};
@@ -176,13 +254,18 @@
     fragmentShader: 'uniform vec3 sol; varying vec3 vN; varying vec3 vW; void main(){ float i = pow(clamp(0.72 - dot(vN, vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 3.0); float l = 0.25 + 0.75 * smoothstep(-0.4, 0.6, dot(normalize(vW), normalize(sol))); gl_FragColor = vec4(vec3(0.32, 0.62, 1.0) * i * l * 2.2, 1.0); }'});
 
   // ---------- Objetos de la cabina ----------
-  function silla(x, z, yaw) {          // sillón de piloto: el frente mira hacia -z (la ventana)
+  function silla(x, z, yaw, lista) {   // sillón de piloto: el frente mira hacia -z (la ventana)
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw;
     const cuero = mat(0x1b1d25, 0.3, 0.55), rojo = mat(ROJO, 0.3, 0.45), metal = mat(0x9aa0a8, 0.8, 0.3);
     proyecta(put(g, new THREE.CylinderGeometry(0.55, 0.7, 0.12, 24), metal, 0, 0.06, 0)); proyecta(put(g, new THREE.CylinderGeometry(0.12, 0.12, 1.1, 12), metal, 0, 0.65, 0));
     proyecta(put(g, B(1.7, 0.3, 1.6), cuero, 0, 1.35, 0)); put(g, B(1.5, 0.05, 0.05), glow(ROJO), 0, 1.52, -0.8);
     proyecta(put(g, B(1.6, 2.6, 0.3), cuero, 0, 2.8, 0.8)); proyecta(put(g, B(1.0, 0.7, 0.28), rojo, 0, 4.3, 0.82));
     [-1, 1].forEach(s => { proyecta(put(g, B(0.2, 0.2, 1.2), metal, s * 1.0, 1.9, -0.1)); proyecta(put(g, B(0.2, 0.9, 0.2), metal, s * 1.0, 1.5, 0.45)); });
+    // arnés rojo cruzado en el respaldo con hebilla, palanca de mando en el apoyabrazos derecho y mini panel de botones en el izquierdo
+    [-1, 1].forEach(s => { const a = put(g, B(0.16, 2.2, 0.05), rojo, s * 0.35, 3.0, 0.62); a.rotation.z = -s * 0.35; });
+    put(g, B(0.3, 0.12, 0.1), metal, 0, 2.4, 0.64);
+    proyecta(put(g, new THREE.CylinderGeometry(0.05, 0.07, 0.5, 10), metal, 1.0, 2.25, -0.35)); proyecta(put(g, new THREE.SphereGeometry(0.11, 14, 10), mat(0x15171d, 0.4, 0.4), 1.0, 2.55, -0.35)); put(g, new THREE.SphereGeometry(0.04, 10, 8), glow(ROJO), 1.0, 2.64, -0.43);
+    if (lista) { const p = pantalla('botonera', 0.8, 0.4, false, 256); p.mesh.rotation.x = -Math.PI / 2; p.mesh.position.set(-1.0, 2.02, -0.1); g.add(p.mesh); lista.push(p); }
     return g;
   }
   function holograma(x, z) {           // pedestal con el logo KD girando en rojo
@@ -204,6 +287,113 @@
     const brazo = new THREE.Group(); brazo.add(haz); g.add(brazo);
     const luz = new THREE.PointLight(0xff2a38, 0, 18); luz.position.set(0, -0.8, 0); g.add(luz);
     return {g, brazo, luz};
+  }
+  // ---------- Más detalles de la cabina y de la nave ----------
+  function tuberias(sala) {            // tubos con abrazaderas rojas en las paredes y bandejas de cables de colores en el techo
+    const gris = mat(0x8e949e, 0.8, 0.35), osc = mat(0x2a2f3a, 0.6, 0.4), rojo = mat(ROJO, 0.4, 0.4), cil = (r, l, m) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 14), m);
+    [-1, 1].forEach(s => {
+      [[9.9, 0.2], [9.35, 0.14]].forEach(([y, r]) => { const p = cil(r, 24, gris); p.rotation.x = Math.PI / 2; p.position.set(s * 8.75, y, 3.5); sala.add(p);
+        for (let z = -6; z <= 14; z += 5) { const b = cil(r * 1.3, 0.25, rojo); b.rotation.x = Math.PI / 2; b.position.set(s * 8.75, y, z); sala.add(b); } });
+      for (let z = -6; z <= 14; z += 5) proyecta(put(sala, B(0.35, 0.7, 0.35), osc, s * 8.75, 9.6, z));
+      const v = cil(0.16, 7, gris); v.position.set(s * 8.75, 6.4, 14.6); sala.add(v);
+      put(sala, B(0.9, 0.12, 24), osc, s * 6.4, 10.85, 3.5);
+      [ROJO, 0x4aa8ff, 0xffd36b, 0x2ee6a6, 0xffffff].forEach((c, i) => { const cb = cil(0.04, 24, mat(c, 0.2, 0.5)); cb.rotation.x = Math.PI / 2; cb.position.set(s * 6.4 + (i - 2) * 0.15, 10.76, 3.5); sala.add(cb); });
+    });
+  }
+  function ojosDeBuey(sala) {          // ventanillas redondas con marco y remaches (se ve el espacio y el borde de la Tierra)
+    [-1, 1].forEach(s => [4, 8, 12].forEach((z, k) => {
+      const g = new THREE.Group(); g.position.set(s * 8.95, 7.4, z); g.rotation.y = -s * Math.PI / 2;
+      const f = put(g, new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({map: texOjoBuey()}), 0, 0, 0.01); f.rotation.z = k * 1.3 + s;
+      put(g, new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({color: 0x9ec8ff, transparent: true, opacity: 0.07, depthWrite: false}), 0, 0, 0.04);
+      proyecta(put(g, new THREE.TorusGeometry(0.95, 0.12, 12, 40), mat(0x20242d, 0.8, 0.3), 0, 0, 0.06)); put(g, new THREE.TorusGeometry(1.1, 0.03, 8, 40), glow(ROJO), 0, 0, 0.1);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, p = put(g, new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8), mat(0xc9ced8, 0.8, 0.3), Math.cos(a) * 1.0, Math.sin(a) * 1.0, 0.08); p.rotation.x = Math.PI / 2; }
+      sala.add(g); }));
+  }
+  function taquillas(sala) {           // 8 taquillas numeradas en la pared izquierda
+    const metal = mat(0x9aa0a8, 0.8, 0.3);
+    for (let i = 0; i < 8; i++) { const z = 3.9 + i * 1.3, d = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 3.0), new THREE.MeshStandardMaterial({map: texTaquilla(i + 1), metalness: 0.4, roughness: 0.5}));
+      d.position.set(-8.485, 1.6, z); d.rotation.y = Math.PI / 2; d.receiveShadow = true; sala.add(d);
+      proyecta(put(sala, B(0.5, 3.2, 1.28), mat(0x1a1e28, 0.5, 0.45), -8.75, 1.6, z)); put(sala, B(0.06, 0.4, 0.08), metal, -8.46, 1.5, z + 0.4); }
+  }
+  function cocina(sala) {              // mesón con cafetera y taza, refrigerador, gabinetes, extintor y botiquín en la pared derecha
+    const gris = mat(0xd9dde3, 0.4, 0.45), osc = mat(0x1a1e28, 0.5, 0.45);
+    proyecta(put(sala, B(1.3, 1.05, 5.6), osc, 8.3, 0.52, 6.6)); proyecta(put(sala, B(1.4, 0.08, 5.7), gris, 8.25, 1.09, 6.6)); put(sala, B(0.04, 0.04, 5.6), glow(ROJO), 7.64, 1.0, 6.6);
+    proyecta(put(sala, B(1.2, 2.7, 1.3), mat(0xc9ced8, 0.7, 0.3), 8.3, 1.35, 10.9)); put(sala, B(0.05, 1.1, 0.08), glow(0x7fb2ff), 7.7, 1.9, 10.4);
+    proyecta(put(sala, B(0.7, 0.9, 0.6), mat(0x15171d, 0.5, 0.4), 8.4, 1.6, 4.6)); put(sala, B(0.72, 0.18, 0.62), mat(ROJO, 0.3, 0.4), 8.4, 2.1, 4.6); put(sala, B(0.04, 0.12, 0.3), glow(0x2ee6a6), 8.03, 1.75, 4.6);
+    proyecta(put(sala, new THREE.CylinderGeometry(0.12, 0.1, 0.2, 14), mat(0xf2f2f2, 0.1, 0.5), 8.0, 1.23, 4.6));
+    [3.9, 5.6, 7.3, 9.0].forEach(z => proyecta(put(sala, B(0.7, 1.2, 1.6), osc, 8.55, 4.6, z)));
+    const extintor = new THREE.Group(); extintor.position.set(8.7, 2.4, 13.4); put(extintor, new THREE.CylinderGeometry(0.17, 0.17, 0.9, 14), mat(0xd6202f, 0.4, 0.4), 0, 0, 0); put(extintor, new THREE.CylinderGeometry(0.06, 0.08, 0.18, 10), mat(0x15171d, 0.5, 0.4), 0, 0.54, 0); sala.add(extintor);
+    put(sala, B(0.12, 0.7, 0.7), mat(0xf2f2f2, 0.1, 0.5), 8.9, 2.6, 14.5); put(sala, B(0.14, 0.4, 0.1), mat(0xd6202f, 0.2, 0.5), 8.84, 2.6, 14.5); put(sala, B(0.14, 0.1, 0.4), mat(0xd6202f, 0.2, 0.5), 8.84, 2.6, 14.5);
+  }
+  function pasamanos(sala) {           // barandas con empuñaduras rojas a lo largo de las paredes (útiles en gravedad cero)
+    const metal = mat(0xc9ced8, 0.8, 0.3);
+    [[-1, 3.55], [1, 3.35]].forEach(([s, y]) => {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 11.5, 10), metal); r.rotation.x = Math.PI / 2; r.position.set(s * 8.55, y, 8.8); sala.add(r);
+      for (let z = 3.4; z <= 14.2; z += 2.2) { const a = put(sala, new THREE.CylinderGeometry(0.03, 0.03, 0.4, 8), metal, s * 8.78, y, z); a.rotation.z = Math.PI / 2; }
+      for (let z = 4.2; z <= 13; z += 4.4) { const m = put(sala, new THREE.CylinderGeometry(0.056, 0.056, 0.5, 10), mat(ROJO, 0.3, 0.5), s * 8.55, y, z); m.rotation.x = Math.PI / 2; }
+    });
+  }
+  function ventiladores(sala) {        // 4 ventiladores de techo con rejilla roja (las aspas giran)
+    return [[-2, 5.25], [2, 5.25], [-2, 8.75], [2, 8.75]].map(([x, z]) => { const g = new THREE.Group(); g.position.set(x, 10.9, z);
+      put(g, new THREE.CylinderGeometry(0.95, 0.95, 0.15, 24), mat(0x20242d, 0.6, 0.4), 0, 0, 0);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.05, 8, 32), glow(ROJO)); aro.rotation.x = Math.PI / 2; aro.position.y = -0.1; g.add(aro);
+      const rotor = new THREE.Group(); rotor.position.y = -0.1; g.add(rotor);
+      for (let i = 0; i < 4; i++) { const bl = new THREE.Group(); bl.rotation.y = i * Math.PI / 2; put(bl, B(0.7, 0.03, 0.22), mat(0x9aa0a8, 0.7, 0.3), 0.4, 0, 0); rotor.add(bl); }
+      put(rotor, new THREE.CylinderGeometry(0.1, 0.1, 0.08, 12), mat(0x15171d, 0.5, 0.4), 0, 0, 0); sala.add(g); return {rotor}; });
+  }
+  function panelTecho() {              // consola del techo con filas de interruptores y luces
+    const g = new THREE.Group(); g.position.set(0, 10.25, -6.4);
+    proyecta(put(g, B(7.4, 0.5, 2.3), mat(0x181b23, 0.6, 0.35), 0, 0.3, 0.2)); put(g, B(7.4, 0.05, 0.05), glow(ROJO), 0, 0.05, 1.38);
+    const p = pantalla('interruptores', 6.9, 1.9, false, 768); p.mesh.rotation.x = Math.PI / 2 - 0.45; p.mesh.position.set(0, 0.02, 0.2); g.add(p.mesh); return {g, p};
+  }
+  function apliques(sala) {            // lámparas de pared con halo, entre los ojos de buey
+    [-1, 1].forEach(s => [2, 6, 10, 14].forEach(z => { const g = new THREE.Group(); g.position.set(s * 8.85, 8.7, z); g.rotation.y = -s * Math.PI / 2;
+      put(g, B(0.3, 1.0, 0.2), mat(0x20242d, 0.6, 0.4), 0, 0, 0.05); put(g, B(0.16, 0.8, 0.06), glow(0xcfe3ff), 0, 0, 0.17); const h = halo(0x9ec8ff, 2.4, 0.22); h.position.z = 0.3; g.add(h); sala.add(g); }));
+  }
+  function pisoDetalles(sala) {        // escotillas de acceso con borde de peligro, flechas hacia la salida y conductos de cables
+    [-3.5, 3.5].forEach(x => { const g = new THREE.Group(), hz = repetir(texPeligro(), 3, 1); g.position.set(x, 0.02, 9);
+      [[0, -0.9, 1.8, 0.2], [0, 0.9, 1.8, 0.2], [-0.9, 0, 0.2, 1.4], [0.9, 0, 0.2, 1.4]].forEach(([px, pz, w, d]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({map: hz})); m.rotation.x = -Math.PI / 2; m.position.set(px, 0.062, pz); g.add(m); });
+      proyecta(put(g, B(1.5, 0.06, 1.4), mat(0x1e222b, 0.7, 0.35), 0, 0.03, 0)); put(g, B(0.5, 0.05, 0.08), mat(0xc9ced8, 0.8, 0.3), 0, 0.08, 0); sala.add(g); });
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), new THREE.MeshBasicMaterial({map: texFlechas(), transparent: true, depthWrite: false})); f.rotation.x = -Math.PI / 2; f.position.set(0, 0.035, 11.6); sala.add(f);
+    [-1, 1].forEach(s => { const cur = new THREE.CatmullRomCurve3([V3(s * 7.4, 0.12, -2.2), V3(s * 6.0, 0.1, -3.4), V3(s * 4.4, 0.1, -4.4), V3(s * 3.2, 0.1, -5.0)]);
+      put(sala, new THREE.TubeGeometry(cur, 24, 0.07, 8, false), mat(0x15171d, 0.3, 0.6), 0, 0, 0); });
+  }
+  function letreros(sala, NOMBRE) {    // placas: nombre de la nave, escotilla, salida, puente, alta tensión, taquillas y cocina
+    const col = (m, x, y, z, ry) => { m.position.set(x, y, z); m.rotation.y = ry; sala.add(m); return m; };
+    col(decal(NOMBRE, 2.6, 1.0, '#0d0f14', '#fff'), 0, 8.0, 15.9, Math.PI);
+    col(decal('SALIDA DE EMERGENCIA', 2.8, 0.45, '#0b6b2e', '#fff', '#fff'), 0, 6.8, 15.9, Math.PI);
+    col(decal('ESCOTILLA 01', 2.0, 0.45, '#d6202f', '#fff', '#fff'), 0, 6.0, 15.9, Math.PI);
+    col(decal('PUENTE DE MANDO', 1.35, 0.5), -8.25, 7.55, -8.66, 0); col(decal(NOMBRE + ' · MANDO', 1.35, 0.5), 8.25, 7.55, -8.66, 0);
+    col(decal('ALTA TENSIÓN', 1.6, 0.45, '#e8c21a', '#111', '#111'), -7.44, 0.55, -3.2, Math.PI / 2); col(decal('ALTA TENSIÓN', 1.6, 0.45, '#e8c21a', '#111', '#111'), 7.44, 0.55, -3.2, -Math.PI / 2);
+    col(decal('TAQUILLAS', 1.8, 0.4), -8.95, 4.2, 8.5, Math.PI / 2); col(decal('COCINA · CAFÉ KD', 2.2, 0.45), 8.95, 2.5, 6.6, -Math.PI / 2);
+  }
+  function holoTierra(x, z) {          // globo de la Tierra en rejilla con órbita y satélite, sobre un pedestal igual al del logo
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    proyecta(put(g, new THREE.CylinderGeometry(0.9, 1.1, 0.7, 32), mat(0x1c2029, 0.6, 0.35), 0, 0.35, 0));
+    const aro = put(g, new THREE.TorusGeometry(0.78, 0.05, 8, 40), glow(0x4aa8ff), 0, 0.72, 0); aro.rotation.x = Math.PI / 2;
+    const haz = put(g, new THREE.CylinderGeometry(1.0, 0.7, 2.6, 32, 1, true), aditivo(0x4aa8ff, 0.06), 0, 2.05, 0); haz.material.side = THREE.DoubleSide;
+    const globo = new THREE.Group(); globo.position.y = 3.3; g.add(globo);
+    globo.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshBasicMaterial({color: 0x4aa8ff, wireframe: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false})));
+    globo.add(new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), aditivo(0x1f6fd0, 0.35)));
+    const orb = new THREE.Group(); orb.rotation.z = 0.5; globo.add(orb); const o1 = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.015, 6, 80), aditivo(0xffd36b, 0.7)); o1.rotation.x = Math.PI / 2; orb.add(o1);
+    const sat = new THREE.Mesh(B(0.14, 0.08, 0.2), glow(0xffffff)); orb.add(sat); const hl = halo(0x4aa8ff, 3.6, 0.3); hl.position.y = 3.3; g.add(hl);
+    return {g, globo, sat};
+  }
+  function proa() {                    // la nave vista desde la cabina: casco en punta con franja roja, alas con paneles solares, antena con luz y parabólica que gira
+    const g = new THREE.Group(), luces = [], geo = new THREE.BoxGeometry(16, 3.3, 33, 8, 1, 16), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i), s = (16.5 - z) / 33; p.setX(i, p.getX(i) * (1 - 0.9 * s)); p.setY(i, p.getY(i) * (1 - 0.75 * s)); }   // se afina hacia la punta
+    geo.computeVertexNormals();
+    const metal = new THREE.MeshStandardMaterial({map: repetir(texPared(), 3, 7), metalness: 0.75, roughness: 0.4, color: 0xc4c9d2}), tapa = new THREE.MeshStandardMaterial({map: texCubierta(), metalness: 0.6, roughness: 0.45});
+    const nariz = new THREE.Mesh(geo, [metal, metal, tapa, metal, metal, metal]); nariz.position.set(0, -0.35, -26.1); g.add(nariz);
+    const panel = new THREE.MeshStandardMaterial({map: repetir(texPanelSolar(), 3, 2), metalness: 0.5, roughness: 0.4, emissive: 0x0a1a3a});
+    [-1, 1].forEach(s => { const pl = new THREE.Mesh(B(12, 0.15, 7), panel); pl.position.set(s * 16, -0.6, -20); pl.rotation.z = s * 0.06; g.add(pl);
+      const brazo = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 9, 10), metal); brazo.rotation.z = Math.PI / 2; brazo.position.set(s * 9.5, -0.6, -20); g.add(brazo);
+      const l = halo(s < 0 ? 0xff2a38 : 0x2aff6a, 3.2, 0.9); l.position.set(s * 22.3, -0.5, -20); g.add(l); luces.push(l); });
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 5, 8), metal); mast.position.set(-3, 2.6, -22); g.add(mast); const lam = halo(0xff2a38, 2.2, 0.95); lam.position.set(-3, 5.2, -22); g.add(lam); luces.push(lam);
+    const parab = new THREE.Group(); parab.position.set(3.6, 1.1, -17);
+    const plato = new THREE.Mesh(new THREE.SphereGeometry(1.5, 20, 10, 0, TAU, 0, 0.9), mat(0xd9dde3, 0.6, 0.35)); plato.material.side = THREE.DoubleSide; plato.rotation.x = Math.PI - 0.9; plato.position.y = 0.9; parab.add(plato);
+    const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.8, 10), metal); pie.position.y = 0.3; parab.add(pie); g.add(parab);
+    return {g, parab, luces};
   }
   function estacionLejana() {          // estación espacial que pasa por la ventana (módulos, truss largo y 4 paneles solares)
     const g = new THREE.Group(), metal = mat(0xc9ced8, 0.6, 0.4), oscuro = mat(0x20242d, 0.5, 0.5), panel = new THREE.MeshStandardMaterial({map: texPanelSolar(), metalness: 0.5, roughness: 0.4, emissive: 0x0a1a3a});
@@ -255,7 +445,7 @@
   ];
 
   // ---------- Estado ----------
-  let mundo, ext, tierra, nubes, estr, estacion, pantallas, beacons, holo, flot, label, label2, luzSol, luzAlerta, ultT = 0, ultBip = -9, alertaOn = false, ceroOn = false;
+  let mundo, ext, tierra, nubes, estr, estacion, pantallas, beacons, holo, flot, label, label2, luzSol, luzAlerta, ultT = 0, ultBip = -9, alertaOn = false, ceroOn = false, ventis = [], holo2 = null, proaG = null, lucesNav = [], polvo = null, cometas = [], hud = null, panelT = null;
   const est = {alerta: false};
 
   function reiniciarObjetos() {        // coloca los objetos flotantes alrededor de KD (misma posición cada vez que se reinicia)
@@ -271,16 +461,17 @@
     fog: [1500, 3000],                 // en el espacio no hay neblina (esto solo evita que el fondo se corte)
     ownBackground: true,
     hideFloor: true,
-    fields: [{id: 'marca', label: 'Título', value: 'KROM DIGITAL'}, {id: 'sub', label: 'Subtítulo', value: 'Misión KD-1', tone: 'plano'}],
+    fields: [{id: 'marca', label: 'Título', value: 'KROM DIGITAL'}, {id: 'sub', label: 'Subtítulo', value: 'Misión KD-1', tone: 'plano'}, {id: 'nombre', label: 'Nombre de la nave', value: 'KD-1'}],
     toggles: [{id: 'cero', label: 'Gravedad cero', value: false}, {id: 'objetos', label: 'Objetos flotando', value: true}, {id: 'alerta', label: 'Alerta roja', value: false},
-              {id: 'estacion', label: 'Estación afuera', value: true}, {id: 'holo', label: 'Holograma KD', value: true}],
+              {id: 'estacion', label: 'Estación afuera', value: true}, {id: 'holo', label: 'Holograma KD', value: true}, {id: 'detalles', label: 'Más detalles (apágalo si va lento)', value: true}],
     selects: [{id: 'camara', label: 'Cámara', value: 'auto', options: OPCIONES}],
     timeline: TL_NORMAL,
 
     setup(S) {
       ANI = S.renderer.capabilities.getMaxAnisotropy();
+      const NOMBRE = String(KD.fields.get(S.sceneName, this.fields[2])).trim() || 'KD-1';       // nombre de la nave (letreros)
       ceroOn = S.on('cero'); est.alerta = alertaOn = S.on('alerta'); this.timeline = ceroOn ? TL_CERO : TL_NORMAL;
-      KD.espacio.sx = KD.espacio.sy = KD.espacio.sz = 0; ultT = 0; ultBip = -9; flot = null; estacion = null; holo = null; beacons = [];
+      KD.espacio.sx = KD.espacio.sy = KD.espacio.sz = 0; ultT = 0; ultBip = -9; flot = null; estacion = null; holo = null; beacons = []; ventis = []; holo2 = null; proaG = null; lucesNav = []; polvo = null; cometas = []; hud = null; panelT = null;
       S.camera.near = 0.3; S.camera.far = 3200; S.camera.updateProjectionMatrix();
       Object.assign(S.rig.base, {x: 0, y: 0, z: 0, yaw: 0, scale: 1}); centro.set(0, 2.6, 0);
 
@@ -309,6 +500,17 @@
       const sol = new THREE.Sprite(new THREE.SpriteMaterial({map: una('sol', texSol), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); sol.position.set(150, 70, -520); sol.scale.set(560, 560, 1); ext.add(sol);
       if (S.on('estacion')) { estacion = estacionLejana(); ext.add(estacion); }
 
+      if (S.on('detalles')) {
+      // más detalles afuera: el casco de la nave (con alas, antena y parabólica), una luna, un planeta con anillos y cometas
+      proaG = proa(); ext.add(proaG.g); lucesNav = proaG.luces;
+      const luna = new THREE.Mesh(new THREE.SphereGeometry(20, 40, 24), tierraMat(texLuna())); luna.position.set(60, 44, -380); ext.add(luna);
+      const gig = new THREE.Group(); gig.position.set(-95, 92, -650); gig.rotation.z = 0.35; ext.add(gig);
+      gig.add(new THREE.Mesh(new THREE.SphereGeometry(42, 48, 32), tierraMat(texGigante())));
+      const anilloG = new THREE.Mesh(new THREE.RingGeometry(42 * 1.4, 42 * 2.3, 96), new THREE.MeshBasicMaterial({map: texAnillo(), transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false})); anilloG.rotation.x = Math.PI / 2 - 0.35; gig.add(anilloG);
+      cometas = [{t0: 7.0, dur: 1.4, a: V3(-260, 130, -520), b: V3(260, 30, -520)}, {t0: 19.0, dur: 1.4, a: V3(240, 150, -540), b: V3(-240, 60, -540)}];
+      cometas.forEach(c => { c.m = new THREE.Mesh(new THREE.PlaneGeometry(60, 1.6), new THREE.MeshBasicMaterial({map: texCometa(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); c.m.visible = false; ext.add(c.m); });
+      }
+
       // ===== ADENTRO: el puente de mando =====
       const sala = new THREE.Group(); mundo.add(sala);
       const piso = new THREE.Mesh(new THREE.PlaneGeometry(18, 25), new THREE.MeshStandardMaterial({map: repetir(texPiso(), 4, 5.5), metalness: 0.6, roughness: 0.4})); piso.rotation.x = -Math.PI / 2; piso.position.set(0, 0, 3.5); piso.receiveShadow = true; sala.add(piso);
@@ -331,7 +533,7 @@
       // tablero bajo la ventana con 5 pantallas inclinadas
       proyecta(put(sala, B(17.8, 1.1, 1.5), mat(0x181b23, 0.6, 0.35), 0, 0.55, -7.95)); put(sala, B(17.8, 0.05, 0.05), glow(ROJO), 0, 1.12, -7.2);
       pantallas = [];
-      [['datos', -6], ['radar', -3], ['planeta', 0], ['grafica', 3], ['datos', 6]].forEach(([tipo, x]) => { const p = pantalla(tipo, 2.7, 1.0, tipo === 'planeta'), g = new THREE.Group(); g.position.set(x, 1.38, -7.78); g.rotation.x = -0.75; p.mesh.position.set(0, 0, 0); g.add(p.mesh);
+      [['mapa', -6], ['radar', -3], ['planeta', 0], ['grafica', 3], ['datos', 6]].forEach(([tipo, x]) => { const p = pantalla(tipo, 2.7, 1.0, tipo === 'planeta'), g = new THREE.Group(); g.position.set(x, 1.38, -7.78); g.rotation.x = -0.75; p.mesh.position.set(0, 0, 0); g.add(p.mesh);
         put(g, B(2.82, 1.12, 0.05), mat(0x0a0b10, 0.5, 0.4), 0, 0, -0.03); sala.add(g); pantallas.push(p); });
       // consolas laterales con pantallas en la pared
       [-1, 1].forEach(s => {
@@ -339,8 +541,11 @@
         const a = pantalla(s < 0 ? 'radar' : 'datos', 3.2, 1.3), g1 = new THREE.Group(); g1.position.set(s * 7.55, 2.5, -1.5); g1.rotation.set(0, -s * Math.PI / 2, 0); g1.rotation.x = 0; a.mesh.rotation.x = -0.5; g1.add(a.mesh); sala.add(g1); pantallas.push(a);
         const b = pantalla(s < 0 ? 'planeta' : 'grafica', 4.8, 2.6, s > 0), g2 = new THREE.Group(); g2.position.set(s * 8.93, 5.6, -1.5); g2.rotation.y = -s * Math.PI / 2; g2.add(b.mesh); put(g2, B(5.0, 2.8, 0.06), mat(0x0a0b10, 0.5, 0.4), 0, 0, -0.04); sala.add(g2); pantallas.push(b);
       });
-      sala.add(silla(-3.0, -5.2, 0.22), silla(3.0, -5.2, -0.22));
-      if (S.on('holo')) { holo = holograma(-5.2, -3.4); sala.add(holo.g); }
+      // franjas de botones y luces que parpadean en el frente del tablero y de las consolas
+      { const p = pantalla('botonera', 17.0, 0.5, false, 2048); p.mesh.position.set(0, 0.62, -7.19); sala.add(p.mesh); pantallas.push(p); }
+      [-1, 1].forEach(s => { const p = pantalla('botonera', 4.6, 0.7, false, 1024), g = new THREE.Group(); g.position.set(s * 7.44, 1.4, -1.5); g.rotation.y = -s * Math.PI / 2; g.add(p.mesh); sala.add(g); pantallas.push(p); });
+      sala.add(silla(-3.0, -5.2, 0.22, pantallas), silla(3.0, -5.2, -0.22, pantallas));
+      if (S.on('holo')) { holo = holograma(-5.2, -3.4); sala.add(holo.g); holo2 = holoTierra(5.4, -3.4); sala.add(holo2.g); }
 
       // piso: logo de marca bajo KD, tiras rojas y borde luminoso junto al tablero
       const logoP = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshStandardMaterial({map: texLogoPiso(), transparent: true, metalness: 0.6, roughness: 0.35})); logoP.rotation.x = -Math.PI / 2; logoP.position.set(0, 0.02, 0); logoP.receiveShadow = true; sala.add(logoP);
@@ -355,6 +560,18 @@
       [0, 1, 2, 3].forEach(i => { const b = put(esc, B(3.6, 0.2, 0.08), mat(0x2a2f3a, 0.6, 0.4), 0, 0, 0.09); b.rotation.z = i * Math.PI / 4; });
       // faros de alerta en el techo
       [[-7.6, 9.9, -6], [7.6, 9.9, -6], [-7.6, 9.9, 9], [7.6, 9.9, 9]].forEach(p => { const f = faro(...p); f.g.visible = alertaOn; sala.add(f.g); beacons.push(f); });
+
+      if (S.on('detalles')) {
+      // ===== MÁS DETALLES: tuberías, ojos de buey, taquillas, cocina, barandas, lámparas, piso, letreros, ventiladores, panel del techo, retícula y polvo =====
+      tuberias(sala); ojosDeBuey(sala); taquillas(sala); cocina(sala); pasamanos(sala); apliques(sala); pisoDetalles(sala); letreros(sala, NOMBRE);
+      ventis = ventiladores(sala); panelT = panelTecho(); sala.add(panelT.g); pantallas.push(panelT.p);
+      hud = hudVentana(); hud.mesh.position.set(0, 4.9, WZ + 0.1); sala.add(hud.mesh);
+      { const n = 160, arr = new Float32Array(n * 3), vel = new Float32Array(n * 3), rp = semillado(21);                       // polvo que flota en el aire (se ve con la luz del Sol)
+        for (let i = 0; i < n; i++) { arr[i * 3] = (rp() - 0.5) * 14; arr[i * 3 + 1] = 0.6 + rp() * 9.6; arr[i * 3 + 2] = -7 + rp() * 21; vel[i * 3] = (rp() - 0.5) * 0.12; vel[i * 3 + 1] = (rp() - 0.5) * 0.08; vel[i * 3 + 2] = (rp() - 0.5) * 0.12; }
+        const geo = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(arr, 3); geo.setAttribute('position', at);
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({size: 2.4, sizeAttenuation: false, color: 0xcfe3ff, transparent: true, opacity: 0.45, map: texBrillo(), blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+        pts.frustumCulled = false; sala.add(pts); polvo = {arr, vel, at, n}; }
+      }
 
       // textos flotando sobre KD (suben con él en gravedad cero)
       label = KD.textPlane(S.parts('marca'), 4.4, 150); label2 = KD.textPlane(S.parts('sub'), 3.4, 80); S.props.add(label, label2);
@@ -379,6 +596,17 @@
 
       // adentro: pantallas, holograma y alerta
       pantallas.forEach(p => p.tick(t, alertaOn));
+
+      // detalles: ventiladores, holograma de la Tierra, retícula del vidrio, nave (parabólica y luces de posición), cometas y polvo
+      ventis.forEach((v, i) => { v.rotor.rotation.y = t * (alertaOn ? 14 : 8) * (i % 2 ? 1 : -1); });
+      if (holo2) { holo2.globo.rotation.y = t * 0.4; holo2.sat.position.set(Math.cos(t * 1.2) * 1.4, 0, Math.sin(t * 1.2) * 1.4); }
+      if (hud) hud.tick(t, alertaOn);
+      if (proaG) { proaG.parab.rotation.y = Math.sin(t * 0.4) * 0.8; lucesNav.forEach((l, i) => { l.material.opacity = Math.sin(t * 3.2 + i * 2.1) > 0.15 ? 0.95 : 0.1; }); }
+      cometas.forEach(c => { const k = (t - c.t0) / c.dur; c.m.visible = k >= 0 && k <= 1; if (c.m.visible) { c.m.position.set(c.a.x + (c.b.x - c.a.x) * k, c.a.y + (c.b.y - c.a.y) * k, c.a.z); c.m.rotation.z = Math.atan2(c.b.y - c.a.y, c.b.x - c.a.x); } });
+      if (polvo && dt > 0) { const {arr, vel, at, n} = polvo;
+        for (let i = 0; i < n; i++) { const k = i * 3; arr[k] += vel[k] * dt; arr[k + 1] += vel[k + 1] * dt; arr[k + 2] += vel[k + 2] * dt;
+          if (arr[k] < -7 || arr[k] > 7) vel[k] = -vel[k]; if (arr[k + 1] < 0.5 || arr[k + 1] > 10.5) vel[k + 1] = -vel[k + 1]; if (arr[k + 2] < -7 || arr[k + 2] > 14) vel[k + 2] = -vel[k + 2]; }
+        at.needsUpdate = true; }
       if (holo) { holo.logo.rotation.y = t * 0.9; holo.anillos.forEach((a, i) => { a.rotation.z = t * (0.8 + i * 0.5); a.position.y = Math.sin(t * 1.5 + i) * 0.12 + (i ? -0.5 : 0.5); }); }
       if (alertaOn) {
         const k = 0.5 + 0.5 * Math.sin(t * 6); luzAlerta.intensity = 0.4 + 1.6 * k; S.lights.amb.color.set(0x8a4a58);
