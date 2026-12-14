@@ -1,6 +1,7 @@
 // Personaje de Krom Digital con física ligera: resortes en cada articulación,
 // gravedad y rebote en los saltos, squash & stretch y una corbata que se balancea.
 //   rig.root → cuerpo     rig.head → cabeza     rig.tie → corbata
+//   rig.legs.L / rig.legs.R → { hip: cadera, knee: rodilla }   (hip x negativo levanta la pierna al frente; knee x positivo dobla la rodilla hacia atrás)
 //   rig.armL / rig.armR → { sh: hombro, el: codo }   (L y R son lados de la PANTALLA)
 // Convención: en armR, sh z positivo levanta el brazo hacia afuera (en armL es negativo);
 // sh x negativo lo lleva al frente; el x negativo dobla el codo hacia el frente.
@@ -17,10 +18,18 @@ KD.buildCharacter = function () {
   root.add(box(1.6, 1.8, 0.75, black, 0, 1.9, 0),            // torso
            box(0.55, 1.3, 0.05, white, 0, 2.15, 0.39),       // camisa
            box(0.26, 0.22, 0.07, red, 0, 2.62, 0.43),        // nudo
-           box(0.55, 1.5, 0.55, black, -0.4, 0.75, 0), box(0.55, 1.5, 0.55, black, 0.4, 0.75, 0),
-           box(0.6, 0.2, 0.9, shoe, -0.4, 0.1, 0.15), box(0.6, 0.2, 0.9, shoe, 0.4, 0.1, 0.15),
            box(0.3, 0.25, 0.3, white, 0, 2.95, 0));          // cuello
   [-1, 1].forEach(s => { const lp = box(0.22, 1.2, 0.06, black, s * 0.38, 2.2, 0.4); lp.rotation.z = s * 0.2; root.add(lp); });
+
+  // Piernas: cadera (hip) en lo alto del muslo y rodilla (knee) entre muslo y pantorrilla. De pie se ven como la pierna recta de siempre.
+  function leg(side) {
+    const hip = new THREE.Group(); hip.position.set(side * 0.4, 1.5, 0);
+    hip.add(box(0.55, 0.75, 0.55, black, 0, -0.375, 0));                                   // muslo
+    const knee = new THREE.Group(); knee.position.y = -0.75; hip.add(knee);
+    knee.add(box(0.55, 0.75, 0.55, black, 0, -0.375, 0), box(0.6, 0.2, 0.9, shoe, 0, -0.65, 0.15));   // pantorrilla y zapato
+    root.add(hip); return {hip, knee};
+  }
+  const legL = leg(-1), legR = leg(1);
 
   // Corbata colgante: pivota desde el nudo
   const tie = new THREE.Group(); tie.position.set(0, 2.5, 0.43);
@@ -56,12 +65,14 @@ KD.buildCharacter = function () {
   sp(root, 55, 8);
   sp(head, 90, 9, {x: [-0.5, 0.5], z: [-0.4, 0.4]});
   sp(tie, 45, 3.5, {x: [-0.9, 0.03], z: [-0.6, 0.6]});                 // muy suelta: se balancea
-  sp(armL.sh, 60, 8, {z: [-3.1, 0.3]}); sp(armR.sh, 60, 8, {z: [-0.3, 3.1]});
+  sp(armL.sh, 60, 8, {z: [-3.1, 1.3]}); sp(armR.sh, 60, 8, {z: [-1.3, 3.1]});     // (los brazos pueden cruzar hacia el centro del cuerpo: manos juntas, brazos cruzados)
   sp(armL.el, 70, 6, {x: [-2.7, 0.1]}); sp(armR.el, 70, 6, {x: [-2.7, 0.1]});   // codo: no se dobla al revés
+  [legL, legR].forEach(l => { sp(l.hip, 80, 10, {x: [-2.8, 0.9], z: [-0.8, 0.8]}); sp(l.knee, 80, 9, {x: [0, 2.8]}); });   // cadera y rodilla (la rodilla no se dobla al revés)
 
   const body = {y: 0, vy: 0, pvy: 0, air: false, ground: 0};            // salto y suelo
   const sq = {p: 0, v: 0};                                              // squash (+) y stretch (−)
-  const rig = {root, head, armL, armR, tie, body, bob: 0, crouchT: 0, pop: 1, base: {x: 0, y: 0, z: 0, yaw: 0, scale: 1}};   // base: dónde y cómo está colocado el personaje
+  const rig = {root, head, armL, armR, tie, body, bob: 0, crouchT: 0, pop: 1, base: {x: 0, y: 0, z: 0, yaw: 0, scale: 1}};
+  rig.legs = {L: legL, R: legR};   // base: dónde y cómo está colocado el personaje
 
   rig.rest = () => {                       // cada cuadro: objetivos en pose neutra
     sprung.forEach(o => { o.userData.t.x = o.userData.t.y = o.userData.t.z = 0; });
@@ -90,6 +101,11 @@ KD.buildCharacter = function () {
     tie.userData.lim = {x: [-0.9, 0.03], z: [-0.6, 0.6]};               // por si una escena (p. ej. el espacio) los amplió
     sprung.forEach(o => { AX.forEach(a => { o.userData.p[a] = 0; o.userData.v[a] = 0; }); o.rotation.set(0, 0, 0); });
     body.y = body.vy = body.pvy = 0; body.air = false; body.ground = 0; sq.p = sq.v = 0;
+  };
+
+  rig.snap = () => {                       // salta de golpe a la pose objetivo (sin inercia ni rebote): sirve para los cortes de un "edit"
+    sprung.forEach(o => { AX.forEach(a => { o.userData.p[a] = o.userData.t[a]; o.userData.v[a] = 0; }); });
+    body.y = rig.bob; body.vy = 0; body.pvy = 0; sq.p = sq.v = 0;
   };
 
   rig.step = dt => {
