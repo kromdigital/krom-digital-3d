@@ -79,6 +79,7 @@ KD.audio = (function () {
   return {
     init, sfx, map: MAP, startMusic, stopMusic, fadeOut,
     tracks: () => init() ? dest.stream.getAudioTracks() : [],
+    salida: () => init() ? {ctx, bus: sfxBus} : null,
     set(k, v) { st[k] = v; if (k === 'vol' && master) master.gain.value = v; },
     async loadFile(file) { init(); buffer = await ctx.decodeAudioData(await file.arrayBuffer()); },
     preview() { init(); playing = !playing; if (playing) startMusic(); else stopMusic(); return playing; }

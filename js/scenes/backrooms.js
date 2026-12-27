@@ -162,18 +162,21 @@
 
   // ---------- Sonidos generados (sin archivos) ----------
   let AC = null;
-  const audio = () => { const c = (KD.audio && KD.audio.ctx) || AC || (AC = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); return c; };
+  // la salida del mezclador de audio.js es la que se graba en el video; sin ella, solo bocinas
+  const mezclador = () => KD.audio && KD.audio.salida ? KD.audio.salida() : null;
+  const salida = c => { const m = mezclador(); return m && m.ctx === c ? m.bus : c.destination; };
+  const audio = () => { const m = mezclador(); const c = (m && m.ctx) || AC || (AC = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); return c; };
   function tono(c, tipo, f0, f1, dur, vol, subida = 0.01) {
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
     o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + subida); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur);
+    o.connect(g).connect(salida(c)); o.start(t); o.stop(t + dur);
   }
   function ruido(c, dur, corte, vol) {                     // estruendo de escombros
     const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
     const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    n.buffer = b; f.type = 'lowpass'; f.frequency.value = corte; g.gain.value = vol; n.connect(f).connect(g).connect(c.destination); n.start();
+    n.buffer = b; f.type = 'lowpass'; f.frequency.value = corte; g.gain.value = vol; n.connect(f).connect(g).connect(salida(c)); n.start();
   }
   const sonidoCaida = () => { const c = audio(); tono(c, 'sine', 1400, 180, 1.1, 0.25, 0.7); ruido(c, 0.5, 2500, 0.35); };              // techo que se rompe y silbido
   const sonidoGolpe = () => { const c = audio(); tono(c, 'sine', 130, 30, 0.6, 0.9); tono(c, 'triangle', 80, 35, 0.35, 0.5); ruido(c, 0.8, 900, 0.8); };
@@ -181,7 +184,7 @@
   function grito(dur = 1.4, vol = 0.35) {                  // chillido del monstruo: voces desafinadas, temblor y distorsión
     const c = audio(), t = c.currentTime, sal = c.createGain(), dist = c.createWaveShaper(), curva = new Float32Array(256);
     for (let i = 0; i < 256; i++) curva[i] = Math.tanh((i / 128 - 1) * 6);
-    dist.curve = curva; dist.connect(sal).connect(c.destination);
+    dist.curve = curva; dist.connect(sal).connect(salida(c));
     sal.gain.setValueAtTime(0.001, t); sal.gain.exponentialRampToValueAtTime(vol, t + 0.08); sal.gain.setValueAtTime(vol, t + dur * 0.6); sal.gain.exponentialRampToValueAtTime(0.001, t + dur);
     const vib = c.createOscillator(), prof = c.createGain(); vib.frequency.value = 27; prof.gain.value = 90; vib.connect(prof); vib.start(t); vib.stop(t + dur);
     [520, 557, 783].forEach(f => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; g.gain.value = 0.3;
@@ -215,7 +218,7 @@
   function zumbido(nivel) {
     const c = audio(), ahora = c.currentTime;
     if (!ZUM) {
-      const sal = c.createGain(); sal.gain.value = 0; sal.connect(c.destination);
+      const sal = c.createGain(); sal.gain.value = 0; sal.connect(salida(c));
       const voz = (tipo, f, vol, filtro, corte) => { const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = f; g.gain.value = vol;
         if (filtro) { const q = c.createBiquadFilter(); q.type = filtro; q.frequency.value = corte; q.Q.value = 2; o.connect(q).connect(g); } else o.connect(g);
         g.connect(sal); o.start(); };
